@@ -51,6 +51,10 @@ jobs:
       - name: Commit verified browser WebAssembly module
         if: github.event_name == 'push'
         run: |
+          cp web/wasm/lynx-core-probe.wasm /tmp/lynx-core-probe.wasm
+          git fetch origin "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
+          cp /tmp/lynx-core-probe.wasm web/wasm/lynx-core-probe.wasm
           git add web/wasm/lynx-core-probe.wasm
           if git diff --cached --quiet; then
             echo "Browser WebAssembly module is already up to date."
