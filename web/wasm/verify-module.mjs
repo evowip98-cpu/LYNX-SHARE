@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -41,4 +41,12 @@ if (!(tickPeak > 0.99 && tickPeak < 1.01)) {
   throw new Error(`Unexpected LYNX metronome tick peak: expected approximately 1.0, got ${tickPeak}`);
 }
 console.log(`LYNX metronome tick: ${tickFrames} frames, peak ${tickPeak}`);
+const firstTickSample = instance.exports.lynx_web_metronome_tick_sample(1);
+if (!Number.isFinite(firstTickSample) || Math.abs(firstTickSample) < 1e-5) {
+  throw new Error(`Unexpected first audible LYNX metronome sample: ${firstTickSample}`);
+}
+if (instance.exports.lynx_web_metronome_tick_sample(-1) !== 0) {
+  throw new Error("LYNX metronome sample bounds check failed");
+}
+console.log(`LYNX metronome sample access: first audible sample ${firstTickSample}`);
 console.log("Exports:", exports.map((entry) => `${entry.kind} ${entry.name}`).join(", "));
