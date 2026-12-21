@@ -19,6 +19,7 @@ function render(){
       panel.style.top=`${workspace.lynx_web_workspace_y(id)}px`;
       panel.style.width=`${workspace.lynx_web_workspace_w(id)}px`;
       panel.style.height=`${workspace.lynx_web_workspace_h(id)}px`;
+      panel.classList.toggle("maximised",workspace.lynx_web_workspace_maximised(id)===1);
       panel.style.right="auto";panel.style.bottom="auto";
     }
     const count=workspace.lynx_web_workspace_stack_size();
@@ -42,9 +43,12 @@ function togglePanel(name){
 buttons.forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.panel)));
 document.querySelectorAll("[data-hide]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.hide;if(workspace)workspace.lynx_web_workspace_hide(panelIds[name]);else state[name]=false;render();}));
 document.querySelectorAll("[data-max]").forEach(button=>button.addEventListener("click",()=>{
- const panel=panels.get(button.dataset.max);
- panel.classList.toggle("maximised");
- announce(panel.classList.contains("maximised")?"Panel maximised":"Panel restored");
+ const name=button.dataset.max;
+ const panel=panels.get(name);
+ if(workspace) workspace.lynx_web_workspace_toggle_maximised(panelIds[name]);
+ else panel.classList.toggle("maximised");
+ render();
+ announce(panel.classList.contains("maximised")||workspace?.lynx_web_workspace_maximised(panelIds[name])===1?"Panel maximised":"Panel restored");
 }));
 for(const row of document.querySelectorAll(".steps")){
  const pattern=row.dataset.channel==="kick"?[0,4,8,12]:row.dataset.channel==="clap"?[4,12]:row.dataset.channel==="hat"?[2,6,10,14]:[4,12];
@@ -84,16 +88,23 @@ document.querySelectorAll(".drag-handle").forEach(handle=>{
   const panel=handle.closest(".panel");
   if(panel.classList.contains("maximised"))return;
   const rect=panel.getBoundingClientRect();
-  drag={panel,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top};
+  drag={panel,name:panel.dataset.panelWindow,x:event.clientX,y:event.clientY,left:panel.offsetLeft,top:panel.offsetTop};
   handle.setPointerCapture(event.pointerId);
  });
  handle.addEventListener("pointermove",event=>{
   if(!drag||drag.panel!==handle.closest(".panel"))return;
-  const maxLeft=Math.max(0,desktop.clientWidth-drag.panel.offsetWidth);
-  const maxTop=Math.max(0,desktop.clientHeight-42);
-  drag.panel.style.left=`${Math.min(maxLeft,Math.max(0,drag.left+event.clientX-drag.x))}px`;
-  drag.panel.style.top=`${Math.min(maxTop,Math.max(0,drag.top+event.clientY-drag.y))}px`;
-  drag.panel.style.right="auto";drag.panel.style.bottom="auto";
+  const nextX=Math.max(0,drag.left+event.clientX-drag.x);
+  const nextY=Math.max(0,drag.top+event.clientY-drag.y);
+  if(workspace){
+   workspace.lynx_web_workspace_move(panelIds[drag.name],Math.round(nextX),Math.round(nextY));
+   render();
+  }else{
+   const maxLeft=Math.max(0,desktop.clientWidth-drag.panel.offsetWidth);
+   const maxTop=Math.max(0,desktop.clientHeight-42);
+   drag.panel.style.left=`${Math.min(maxLeft,nextX)}px`;
+   drag.panel.style.top=`${Math.min(maxTop,nextY)}px`;
+   drag.panel.style.right="auto";drag.panel.style.bottom="auto";
+  }
  });
  const stop=()=>{drag=null;};
  handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
