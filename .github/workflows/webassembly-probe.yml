@@ -1,4 +1,4 @@
-name: WebAssembly core header probe
+name: WebAssembly core and browser portability checks
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  emscripten-header-probe:
+  emscripten-core-probe:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
