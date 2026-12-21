@@ -30,19 +30,19 @@ The desktop project documents these layers:
 - [x] Map the primary UI workflows to their native source files and define browser parity criteria.
 - [x] Compile and link a narrow real-core WebAssembly probe for the MIDI generator model.
 - [x] Add a CI check that validates the generated module and executes its exported function.
-- [ ] Compile and exercise the real Song and Scheduler behavior in WebAssembly (production Scheduler probe added; CI result pending).
+- [x] Compile and exercise the production Pattern scheduler in WebAssembly; CI verifies exact note-on and note-off sample offsets.
 - [ ] Identify and isolate desktop-only APIs in the core build.
 - [ ] Add a WebAssembly build target for reusable audio-processing core code.
-- [ ] Add an AudioWorklet backend and verify scheduling/timing.
+- [ ] Build the complete real-time song audio backend around AudioWorklet (isolated metronome and 3x Osc previews exist; full transport/mixer graph is not implemented).
 - [ ] Port UI modes and feature panels incrementally.
 - [ ] Add project/sample import and export tests.
 - [ ] Run browser builds and automated tests before calling the port usable.
 
 ## Current status
 
-A narrow WebAssembly module built from the real `src/core/MidiGenerate.cpp` implementation has compiled and linked successfully in GitHub Actions. The CI validation script now checks the expected export, instantiates the module, calls the exported function and checks the default Shape preset endpoint. This is a focused proof for that MIDI generator path only; it is not the Song renderer, audio engine or full application.
+The WebAssembly probe has compiled and run successfully in GitHub Actions (run 50843503660). It links production `MidiGenerate.cpp`, `Scheduler.cpp`, `Song.cpp`, `MetronomeVoice.h` and `ThreeOsc.cpp` code. Node instantiates the module and checks the Shape preset endpoint, real Pattern note-on/off sample offsets, metronome sample data, and a 2,048-frame stereo render from the production `lynx::threeosc::renderReference` path. This confirms these narrow code paths execute in WebAssembly; it does not prove the full Song renderer, real-time instrument engine, mixer or complete application.
 
-The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`; the browser audio boundary is in `docs/WEB_PORT_AUDIO_BOUNDARY.md`, and the production renderer dependency audit is in `docs/WEB_PORT_RENDERER_AUDIT.md`. A production Scheduler smoke test has now been added: it creates a real Pattern note, calls `schedulePatternLoop`, and checks the resulting note-on and note-off sample offsets. Its latest CI run is still pending, so it is not counted as passed. The browser audio renderer and AudioWorklet do not exist yet. The renderer audit confirms that `RackRenderer.cpp` pulls in a large production dependency graph, so the next implementation slice must be one real built-in instrument with a narrow render entry point, not the entire native renderer at once. Keep the desktop build working throughout.
+The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`; the browser audio boundary is in `docs/WEB_PORT_AUDIO_BOUNDARY.md`, and the production renderer dependency audit is in `docs/WEB_PORT_RENDERER_AUDIT.md`. A production Scheduler smoke test creates a real Pattern note, calls `schedulePatternLoop`, and checks the resulting note-on and note-off sample offsets; this passes in CI. Two isolated browser previews now route the original metronome sample and an offline-rendered 3x Osc stereo note through separate AudioWorklets. The 3x Osc preview is not yet a real-time synth voice, and neither preview is the full song renderer. The renderer audit confirms that `RackRenderer.cpp` pulls in a large production dependency graph, so the next implementation slice must be one real built-in instrument with a narrow render entry point, not the entire native renderer at once. Keep the desktop build working throughout.
 
 
 ## Browser audio proof of concept (in progress)
@@ -50,7 +50,7 @@ The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the vi
 - Added `web/wasm/metronome-preview.html` and `web/wasm/metronome-worklet.js`.
 - The page loads the compiled WebAssembly probe, reads samples produced by the original `lynx::metronome::fallbackSound` implementation, resamples them for the browser audio context, and sends them to an AudioWorklet.
 - The probe now exports sample access and checks the metronome sample length, peak, and bounds in Node.
-- The workflow for the metronome additions is running; do not treat these latest changes as CI-validated until the matching GitHub Actions run completes successfully.
+- The Emscripten/Node checks for the core probe and 3x Osc renderer passed in GitHub Actions run 50843503660. The new browser preview pages and AudioWorklet syntax checks were added afterward; their updated workflow run must pass before those additions are considered CI-validated.
 - This remains a narrow audio integration proof of concept. It is not the complete song renderer, instrument rack, mixer, or LYNX SHARE web interface.
 
 Next: validate this probe, then investigate a minimal real instrument rendering entry point and its transitive dependencies before wiring any instrument into the browser worklet.
@@ -61,6 +61,14 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - Added a WebAssembly probe that calls the production `lynx::threeosc::renderReference` implementation from `src/core/ThreeOsc.cpp`.
 - The probe constructs a minimal version-14 3x Osc state with the production default voice-processor snapshot, triggers one note, and renders 2,048 stereo frames.
 - Node-side checks verify the render length, non-silent finite peak, sample access, and bounds handling.
-- The Emscripten workflow now links `ThreeOsc.cpp` into the probe. Its compile/link/runtime result is not yet confirmed; see the branch's Actions runs before treating this as working.
-- This is an offline reference-renderer test, not yet a real-time instrument hosted by AudioWorklet. The browser worklet currently only previews the metronome test signal.
+- The Emscripten workflow links `ThreeOsc.cpp`; compile, link and Node runtime checks passed in GitHub Actions run 50843503660.
+- This is an offline reference-renderer test. A separate stereo AudioWorklet preview now plays its rendered samples; this is not yet a real-time instrument voice or continuous note scheduler.
 
+
+
+## 3x Osc browser preview
+
+- Added `three-osc-preview.html` and `three-osc-worklet.js` to play stereo samples rendered by the production C++ reference renderer.
+- The worklet preserves interleaved left/right samples. The page resamples the 44.1 kHz probe output to the browser AudioContext sample rate.
+- The CI workflow now syntax-checks both metronome and 3x Osc worklet scripts; this newer workflow revision is awaiting its run result.
+- This is a short offline render followed by browser playback, not a real-time instrument integrated into the song transport.
