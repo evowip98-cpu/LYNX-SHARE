@@ -30,3 +30,8 @@ The repository's README documents the three layouts and includes the primary wor
 ## Implementation rule
 
 Do not mark a feature as ported because a control is merely visible. A workflow is ported only when its state, editing behaviour, keyboard/mouse interaction, persistence and audio result are implemented and tested. Keep a parity checklist per component and record unsupported browser constraints explicitly.
+
+
+## Workspace model already covered by WebAssembly probe
+
+The layout model in `src/core/Workspace.h/.cpp` is JUCE-free and is now included in the browser-port smoke test. The test exercises the real default desktop arrangement (Browser docked left, Playlist beside it, Channel Rack visible, Piano Roll and Mixer initially hidden), panel focus/toggle behavior, docking the Browser right, and serialise/restore at a different desktop size. This validates the layout rules only; drawing, pointer gestures, floating windows and detached native windows still need browser implementations.
