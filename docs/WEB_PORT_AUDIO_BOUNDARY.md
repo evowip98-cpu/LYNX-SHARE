@@ -30,3 +30,8 @@ The desktop `src/engine/AudioEngine.h` depends on JUCE audio-device and MIDI API
 5. Compare deterministic browser output with native renderer fixtures before claiming parity.
 
 VST/AU/CLAP hosting, native device selection and direct hardware MIDI cannot be assumed to work in a normal browser. They require explicit supported alternatives or documented incompatibility.
+
+
+## Starter mixer controls
+
+The browser Song probe now creates a Master track and four insert tracks in the production `Song::mixer` collection. The C ABI exposes track level, pan, mute and solo state with input validation. The browser mixer edits that model, sends snapshots to the AudioWorklet's independent Song instance, and the WebAssembly render path applies those controls while summing the four channel instruments. This is a deliberately small fader/pan/mute/solo path; it is not the native mixer graph and does not implement effects, sends, sidechains, PDC, automation or native metering.

@@ -4,3 +4,14 @@
 .clip{border:0;text-align:left;cursor:pointer;font:inherit}.clip:focus-visible{outline:2px solid white;outline-offset:1px}
 
 .clip{touch-action:none;cursor:grab;user-select:none}.clip.dragging{cursor:grabbing;opacity:.82;filter:brightness(1.15)}
+
+/* Browser mixer controls are backed by the production Song::mixer state. */
+.mixer-strips{align-items:stretch}
+.mixer-strip{width:112px;min-width:112px;gap:7px}
+.mixer-control{width:100%;display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:10px}
+.mixer-control input{width:100%;accent-color:var(--red)}
+.mixer-control small{font-variant-numeric:tabular-nums;text-align:center;color:var(--text)}
+.mixer-toggles{display:flex;gap:5px}
+.mixer-toggle{width:28px;height:24px;border:1px solid var(--border-strong);border-radius:3px;background:var(--bg4);color:var(--muted);font-weight:700;cursor:pointer}
+.mixer-toggle[aria-pressed=true]{background:var(--red-dark);border-color:var(--red);color:white}
+.mixer-toggle:disabled{opacity:.35;cursor:not-allowed}

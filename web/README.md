@@ -16,6 +16,7 @@ Then open `http://localhost:8000/web/`.
 - Piano Roll 16×8 note editing against production `lynx::Note` objects.
 - Live Piano Roll keyboard playback through a persistent production 3x Osc Instrument in AudioWorklet.
 - Pattern and Song playback with four independent production 3x Osc channel instances.
+- Production Song mixer controls for Master and four inserts: level, pan, mute and solo, applied to the browser's per-channel audio mix.
 - Tempo control connected to the production Song model.
 - Playlist pattern clip creation, display, drag movement, snapping and removal.
 - Pattern-mode playback through production `schedulePatternLoop`.

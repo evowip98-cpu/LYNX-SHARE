@@ -146,6 +146,68 @@ render();
 
 // The Channel Rack and Piano Roll edit the real production Song/Pattern model when WASM is available.
 let songModel=null;
+function renderMixer(){
+ const strips=document.querySelector("#mixer-strips");
+ if(!strips)return;
+ strips.replaceChildren();
+ if(!songModel)return;
+ const count=songModel.lynx_web_song_mixer_count();
+ for(let index=0;index<count;index++){
+  const strip=document.createElement("div");
+  strip.className="mixer-strip";
+  if(index===0)strip.classList.add("selected");
+  const title=document.createElement("b");
+  title.textContent=index===0?"Master":"Insert "+index;
+  strip.append(title);
+  const meter=document.createElement("div");
+  meter.className="meter";
+  meter.innerHTML="<i></i>";
+  strip.append(meter);
+  const volumeLabel=document.createElement("label");
+  volumeLabel.className="mixer-control";
+  volumeLabel.textContent="Level";
+  const volume=document.createElement("input");
+  volume.type="range";volume.min="0";volume.max="2";volume.step="0.01";
+  volume.value=String(songModel.lynx_web_song_mixer_value(index,0));
+  volume.setAttribute("aria-label",title.textContent+" level");
+  const levelValue=document.createElement("small");
+  levelValue.textContent=Math.round(Number(volume.value)*100)+"%";
+  volume.addEventListener("input",()=>{
+   songModel.lynx_web_song_set_mixer_value(index,0,Number(volume.value));
+   levelValue.textContent=Math.round(Number(volume.value)*100)+"%";
+   syncAudioSong();
+  });
+  volumeLabel.append(volume,levelValue);strip.append(volumeLabel);
+  const panLabel=document.createElement("label");
+  panLabel.className="mixer-control";
+  panLabel.textContent="Pan";
+  const pan=document.createElement("input");
+  pan.type="range";pan.min="-1";pan.max="1";pan.step="0.01";
+  pan.value=String(songModel.lynx_web_song_mixer_value(index,1));
+  pan.setAttribute("aria-label",title.textContent+" pan");
+  const panValue=document.createElement("small");
+  const updatePanLabel=()=>{const value=Number(pan.value);panValue.textContent=value===0?"Center":value<0?"L "+Math.round(-value*100):"R "+Math.round(value*100);};
+  updatePanLabel();
+  pan.addEventListener("input",()=>{songModel.lynx_web_song_set_mixer_value(index,1,Number(pan.value));updatePanLabel();syncAudioSong();});
+  panLabel.append(pan,panValue);strip.append(panLabel);
+  const toggles=document.createElement("div");
+  toggles.className="mixer-toggles";
+  const mute=document.createElement("button");
+  mute.type="button";mute.textContent="M";mute.className="mixer-toggle";
+  mute.setAttribute("aria-label",title.textContent+" mute");
+  mute.setAttribute("aria-pressed",String(songModel.lynx_web_song_mixer_value(index,2)===1));
+  mute.disabled=index===0;
+  mute.addEventListener("click",()=>{const next=songModel.lynx_web_song_mixer_value(index,2)===1?0:1;songModel.lynx_web_song_set_mixer_value(index,2,next);renderMixer();syncAudioSong();});
+  const solo=document.createElement("button");
+  solo.type="button";solo.textContent="S";solo.className="mixer-toggle";
+  solo.setAttribute("aria-label",title.textContent+" solo");
+  solo.setAttribute("aria-pressed",String(songModel.lynx_web_song_mixer_value(index,3)===1));
+  solo.disabled=index===0;
+  solo.addEventListener("click",()=>{const next=songModel.lynx_web_song_mixer_value(index,3)===1?0:1;songModel.lynx_web_song_set_mixer_value(index,3,next);renderMixer();syncAudioSong();});
+  toggles.append(mute,solo);strip.append(toggles);
+  strips.append(strip);
+ }
+}
 function renderRack(){
  for(const row of channelRows){
   const channel=Number(row.dataset.channelIndex);
@@ -306,6 +368,18 @@ function syncAudioSong(){
   });
  }
  pianoAudioNode.port.postMessage({type:"song-clips",clips});
+ const mixer=[];
+ const mixerCount=songModel.lynx_web_song_mixer_count();
+ for(let i=0;i<mixerCount;i++){
+  mixer.push({
+   index:i,
+   volume:songModel.lynx_web_song_mixer_value(i,0),
+   pan:songModel.lynx_web_song_mixer_value(i,1),
+   muted:songModel.lynx_web_song_mixer_value(i,2)===1,
+   solo:songModel.lynx_web_song_mixer_value(i,3)===1
+  });
+ }
+ pianoAudioNode.port.postMessage({type:"mixer-state",mixer});
  pianoAudioNode.port.postMessage({type:"play-mode",mode:document.querySelector(".mode-switch button.active")?.dataset.mode==="song"?"song":"pattern"});
 }
 
@@ -370,11 +444,12 @@ async function loadProductionWorkspace(){
   const candidate=instance.exports;
   if(typeof candidate.lynx_web_workspace_init!=="function"||typeof candidate.lynx_web_workspace_toggle!=="function")throw new Error("The WebAssembly artifact is older than the browser workspace API");
   workspace=candidate;
-  const requiredSong=["lynx_web_song_init","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm","lynx_web_song_clip_count","lynx_web_song_clip_value","lynx_web_song_add_pattern_clip","lynx_web_song_move_clip","lynx_web_song_remove_clip","lynx_web_transport_clear_notes","lynx_web_transport_clear_clips","lynx_web_transport_add_clip","lynx_web_song_set_mode","lynx_web_transport_add_note","lynx_web_transport_prepare","lynx_web_transport_start","lynx_web_transport_stop","lynx_web_transport_playing","lynx_web_transport_render"];
+  const requiredSong=["lynx_web_song_init","lynx_web_song_mixer_count","lynx_web_song_mixer_value","lynx_web_song_set_mixer_value","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm","lynx_web_song_clip_count","lynx_web_song_clip_value","lynx_web_song_add_pattern_clip","lynx_web_song_move_clip","lynx_web_song_remove_clip","lynx_web_transport_clear_notes","lynx_web_transport_clear_clips","lynx_web_transport_add_clip","lynx_web_song_set_mode","lynx_web_transport_add_note","lynx_web_transport_prepare","lynx_web_transport_start","lynx_web_transport_stop","lynx_web_transport_playing","lynx_web_transport_render"];
   if(requiredSong.some(name=>typeof candidate[name]!=="function"))throw new Error("The WebAssembly artifact does not include the production Song editing API");
   if(candidate.lynx_web_song_init()!==1)throw new Error("Could not initialise production Song model");
   songModel=candidate;
   renderRack();
+  renderMixer();
   renderPianoNotes();
   renderPlaylist();
   if(workspace.lynx_web_workspace_init(desktop.clientWidth,desktop.clientHeight)!==1)throw new Error("Workspace dimensions are not supported");
@@ -384,6 +459,7 @@ async function loadProductionWorkspace(){
   workspace=null;
   songModel=null;
   renderRack();
+  renderMixer();
   renderPianoNotes();
   renderPlaylist();
   render();
