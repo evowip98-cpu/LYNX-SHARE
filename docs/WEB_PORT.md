@@ -17,7 +17,7 @@ This is a port of the existing C++ project, not a visual-only imitation. The bro
 - Persistent browser AudioWorklet host with four independent production C++ `lynx::Instrument` 3x Osc channel instances.
 - Browser panel maximise/restore state now follows the production workspace model.
 
-GitHub Actions run [50862771800](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50862771800) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The workflow now commits the verified browser probe module into the web-port branch after a successful push build, and also uploads it as an Actions artifact.
+GitHub Actions run [50865185233](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50865185233) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The workflow now commits the verified browser probe module into the web-port branch after a successful push build, and also uploads it as an Actions artifact.
 
 ## Current limitations
 
@@ -40,3 +40,8 @@ The browser shell is additive. Do not remove or alter the native desktop target 
 ## Opening the browser preview
 
 The GitHub Pages deployment workflow publishes the `web/` directory from `web-port/initial-scaffold`. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions** once in the fork. The expected address is `https://evowip98-cpu.github.io/LYNX-SHARE/`. If Pages is unavailable, use the local Python server described in `web/README.md`.
+
+
+## Latest verified build
+
+The current branch build [50865185233](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50865185233) passed all steps, including C++ syntax compilation, WebAssembly link, JavaScript syntax, runtime model tests, mixer state validation, Pattern/Song non-silent audio tests, artifact upload and automatic commit of the newly built browser module. The latest verified module is committed to `web/wasm/lynx-core-probe.wasm`.
