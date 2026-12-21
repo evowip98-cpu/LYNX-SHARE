@@ -291,3 +291,74 @@ extern "C" std::uintptr_t lynx_web_three_osc_realtime_buffer_ptr()
 {
     return reinterpret_cast<std::uintptr_t>(threeOscRealtime().stereo.data());
 }
+
+
+namespace
+{
+lynx::workspace::Layout& browserWorkspace()
+{
+    static auto layout = lynx::workspace::Layout::makeDefault(1280, 800);
+    return layout;
+}
+bool validWorkspacePanel(int panel) { return panel >= 0 && panel < lynx::workspace::panelCount; }
+}
+
+extern "C" int lynx_web_workspace_init(int width, int height)
+{
+    if (width < 320 || height < 240 || width > 10000 || height > 10000)
+        return 0;
+    browserWorkspace() = lynx::workspace::Layout::makeDefault(width, height);
+    return 1;
+}
+extern "C" int lynx_web_workspace_toggle(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace().toggle(static_cast<lynx::workspace::Panel>(panel)) ? 1 : 0;
+}
+extern "C" int lynx_web_workspace_hide(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    browserWorkspace().hide(static_cast<lynx::workspace::Panel>(panel));
+    return 1;
+}
+extern "C" int lynx_web_workspace_visible(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].visible ? 1 : 0;
+}
+extern "C" int lynx_web_workspace_x(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.x;
+}
+extern "C" int lynx_web_workspace_y(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.y;
+}
+extern "C" int lynx_web_workspace_w(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.w;
+}
+extern "C" int lynx_web_workspace_h(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.h;
+}
+extern "C" int lynx_web_workspace_resize(int width, int height)
+{
+    if (width < 320 || height < 240 || width > 10000 || height > 10000) return 0;
+    browserWorkspace().resize(width, height);
+    return 1;
+}
+extern "C" int lynx_web_workspace_stack_size()
+{
+    return static_cast<int>(browserWorkspace().stacking().size());
+}
+extern "C" int lynx_web_workspace_stack_panel(int index)
+{
+    const auto stack = browserWorkspace().stacking();
+    if (index < 0 || index >= static_cast<int>(stack.size())) return -1;
+    return static_cast<int>(stack[static_cast<std::size_t>(index)]);
+}
