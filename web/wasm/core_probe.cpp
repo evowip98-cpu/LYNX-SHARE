@@ -329,6 +329,34 @@ extern "C" int lynx_web_transport_clear_notes()
     pattern->notes.edit().clear();
     return 1;
 }
+extern "C" int lynx_web_transport_clear_clips()
+{
+    browserSong().playlist.edit().clear();
+    return 1;
+}
+extern "C" int lynx_web_transport_add_clip(int pattern, int track, int start, int length, int muted)
+{
+    auto& song = browserSong();
+    if (pattern < 0 || pattern >= static_cast<int>(song.patterns.size()) ||
+        track < 0 || track >= 500 || start < 0 || start > lynx::ppq * 64 ||
+        length <= 0 || length > lynx::ppq * 64 || (muted != 0 && muted != 1))
+        return 0;
+    lynx::Clip clip;
+    clip.pattern = pattern;
+    clip.track = track;
+    clip.start = start;
+    clip.length = length;
+    clip.kind = lynx::ClipKind::pattern;
+    clip.muted = muted != 0;
+    song.playlist.edit().push_back(std::move(clip));
+    return static_cast<int>(song.playlist.size());
+}
+extern "C" int lynx_web_song_set_mode(int mode)
+{
+    if (mode != 0 && mode != 1) return 0;
+    browserSong().mode = mode == 1 ? lynx::PlayMode::song : lynx::PlayMode::pattern;
+    return 1;
+}
 extern "C" int lynx_web_transport_add_note(int channel, int key, int start, int length, float velocity)
 {
     auto* pattern = browserPattern();
@@ -392,8 +420,11 @@ extern "C" int lynx_web_transport_render(int frames)
     {
         const auto tps = lynx::ticksPerSample(browserSong().bpm, transport.sampleRate);
         transport.events.clear();
-        lynx::schedulePatternLoop(*pattern, pattern->effectiveLength(browserSong().meter()), transport.tick,
-                                  frames, tps, transport.events, browserSong().swing, &browserSong().channels.vec());
+        if (browserSong().mode == lynx::PlayMode::song)
+            lynx::scheduleSong(browserSong(), transport.tick, frames, tps, transport.events, false, nullptr, true, false);
+        else
+            lynx::schedulePatternLoop(*pattern, pattern->effectiveLength(browserSong().meter()), transport.tick,
+                                      frames, tps, transport.events, browserSong().swing, &browserSong().channels.vec());
         transport.events.sortByOffset();
         int cursor = 0;
         for (const auto& event : transport.events)
