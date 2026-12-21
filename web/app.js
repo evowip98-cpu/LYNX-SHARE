@@ -356,7 +356,7 @@ async function loadProductionWorkspace(){
   const candidate=instance.exports;
   if(typeof candidate.lynx_web_workspace_init!=="function"||typeof candidate.lynx_web_workspace_toggle!=="function")throw new Error("The WebAssembly artifact is older than the browser workspace API");
   workspace=candidate;
-  const requiredSong=["lynx_web_song_init","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm","lynx_web_song_clip_count","lynx_web_song_clip_value","lynx_web_song_add_pattern_clip","lynx_web_song_move_clip","lynx_web_song_remove_clip"];
+  const requiredSong=["lynx_web_song_init","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm","lynx_web_song_clip_count","lynx_web_song_clip_value","lynx_web_song_add_pattern_clip","lynx_web_song_move_clip","lynx_web_song_remove_clip","lynx_web_transport_clear_notes","lynx_web_transport_add_note","lynx_web_transport_prepare","lynx_web_transport_start","lynx_web_transport_stop","lynx_web_transport_playing","lynx_web_transport_render"];
   if(requiredSong.some(name=>typeof candidate[name]!=="function"))throw new Error("The WebAssembly artifact does not include the production Song editing API");
   if(candidate.lynx_web_song_init()!==1)throw new Error("Could not initialise production Song model");
   songModel=candidate;
