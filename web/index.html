@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#15161a">
   <title>LYNX SHARE · Web</title>
+  <meta name="description" content="Experimental browser port of LYNX SHARE using its production C++ Song, Playlist and audio scheduler code.">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -66,7 +67,7 @@
         <div class="rack-row"><span class="channel-name">Hat</span><div class="steps" data-channel="hat"></div></div>
         <div class="rack-row"><span class="channel-name">Snare</span><div class="steps" data-channel="snare"></div></div>
       </div>
-      <div class="rack-note">Step buttons are a UI preview; project editing is not connected yet.</div>
+      <div class="rack-note">Steps edit the production LYNX Pattern model. Audio currently uses one 3x Osc test instrument.</div>
     </section>
 
     <section class="panel piano-roll" data-panel-window="pianoRoll">
@@ -86,7 +87,7 @@
     </section>
     <div class="empty-hint" id="empty-hint">Open a panel from the toolbar to begin.</div>
   </main>
-  <footer class="statusbar"><span id="status">Ready · Web interface prototype</span><span>LYNX SHARE · browser port in progress</span></footer>
+  <footer class="statusbar"><span id="status">Ready · Web interface prototype</span><span>LYNX SHARE · experimental web port</span></footer>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
