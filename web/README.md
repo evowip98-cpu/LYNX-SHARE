@@ -24,7 +24,7 @@ Then open `http://localhost:8000/web/`.
 
 ## Verification
 
-GitHub Actions run [50862771800](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50862771800) passed Emscripten setup, C++ syntax compilation, WebAssembly linking, browser/worklet syntax checks and Node runtime tests. The tests verified finite, non-silent audio output from both Pattern and Song schedulers.
+GitHub Actions run [50865185233](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50865185233) passed Emscripten setup, C++ syntax compilation, WebAssembly linking, browser/worklet syntax checks and Node runtime tests. The tests verified finite, non-silent audio output from both Pattern and Song schedulers.
 
 On a successful push build, GitHub Actions verifies and commits `web/wasm/lynx-core-probe.wasm` into this branch automatically. The same file is also uploaded as the `lynx-core-webassembly-probe` Actions artifact. This makes the production workspace and Song model load when the repository is served locally; the module is still a portability probe, not a complete DAW engine.
 
@@ -62,3 +62,6 @@ Then open `http://localhost:8000/web/` in a browser. Keep the terminal window op
 ## Windows quick start
 
 From the repository folder, double-click `open-lynx-share.bat` in the repository root. It starts a local HTTP server and opens `http://localhost:8000/` in your browser. Keep the small server window open while using the app. Python 3 must be installed. If port 8000 is already in use, stop the other server first.
+
+
+The latest mixer-enabled module was built and verified by [GitHub Actions run 50865185233](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50865185233). The Pages deployment workflow is ready, but GitHub did not permit the workflow token to create the Pages site automatically. The repository owner must enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**. The Windows local launcher works without Pages.
