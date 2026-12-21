@@ -46,19 +46,13 @@
 
     <section class="panel playlist" data-panel-window="playlist">
       <div class="panel-title drag-handle"><span>Playlist</span><div class="window-actions"><button data-max="playlist" aria-label="Maximise Playlist">□</button><button data-hide="playlist" aria-label="Close Playlist">×</button></div></div>
-      <div class="panel-tools"><button>Arrangement ▾</button><button>Snap: Line ▾</button><button>✥</button><button>↶</button><button>↷</button></div>
+      <div class="panel-tools"><button>Arrangement ▾</button><button>Snap: Line ▾</button><button id="add-pattern-clip">＋ Pattern clip</button><button>✥</button><button>↶</button><button>↷</button></div>
       <div class="timeline"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span></div>
       <div class="playlist-body">
         <div class="track-labels">
           <div class="track-head">Track 1 <span>⋮</span></div><div class="track-head">Track 2 <span>⋮</span></div><div class="track-head">Track 3 <span>⋮</span></div><div class="track-head">Track 4 <span>⋮</span></div><div class="track-head">Track 5 <span>⋮</span></div><div class="track-head">Track 6 <span>⋮</span></div>
         </div>
-        <div class="arrangement-grid">
-          <div class="bar-lines"></div>
-          <div class="clip clip-red" style="--row:0;--start:0;--span:4">Pattern 1</div>
-          <div class="clip clip-blue" style="--row:1;--start:4;--span:4">Pattern 2</div>
-          <div class="clip clip-teal" style="--row:2;--start:0;--span:8">Automation</div>
-          <div class="clip clip-red" style="--row:3;--start:8;--span:4">Pattern 1</div>
-        </div>
+        <div class="arrangement-grid" id="arrangement-grid" aria-label="Playlist arrangement"><div class="bar-lines"></div></div>
       </div>
     </section>
 
