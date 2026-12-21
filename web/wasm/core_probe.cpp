@@ -404,6 +404,61 @@ extern "C" int lynx_web_song_toggle_note(int channel, int key, int start, int le
     return 1;
 }
 
+
+extern "C" int lynx_web_song_clip_count()
+{
+    return static_cast<int>(browserSong().playlist.size());
+}
+extern "C" double lynx_web_song_clip_value(int index, int field)
+{
+    const auto& clips = browserSong().playlist;
+    if (index < 0 || index >= static_cast<int>(clips.size())) return 0.0;
+    const auto& clip = clips[static_cast<std::size_t>(index)];
+    switch (field)
+    {
+        case 0: return clip.pattern;
+        case 1: return clip.track;
+        case 2: return static_cast<double>(clip.start);
+        case 3: return static_cast<double>(clip.length);
+        case 4: return clip.muted ? 1.0 : 0.0;
+        default: return 0.0;
+    }
+}
+extern "C" int lynx_web_song_add_pattern_clip(int pattern, int track, int start)
+{
+    auto& song = browserSong();
+    if (pattern < 0 || pattern >= static_cast<int>(song.patterns.size()) ||
+        track < 0 || track >= 500 || start < 0 || start > lynx::ppq * 16)
+        return 0;
+    const auto length = song.patterns[static_cast<std::size_t>(pattern)].lengthTicks;
+    if (length <= 0 || length > lynx::ppq * 64) return 0;
+    lynx::Clip clip;
+    clip.pattern = pattern;
+    clip.track = track;
+    clip.start = start;
+    clip.length = length;
+    clip.kind = lynx::ClipKind::pattern;
+    song.playlist.edit().push_back(std::move(clip));
+    return static_cast<int>(song.playlist.size());
+}
+extern "C" int lynx_web_song_move_clip(int index, int track, int start)
+{
+    auto& clips = browserSong().playlist.edit();
+    if (index < 0 || index >= static_cast<int>(clips.size()) ||
+        track < 0 || track >= 500 || start < 0 || start > lynx::ppq * 64)
+        return 0;
+    clips[static_cast<std::size_t>(index)].track = track;
+    clips[static_cast<std::size_t>(index)].start = start;
+    return 1;
+}
+extern "C" int lynx_web_song_remove_clip(int index)
+{
+    auto& clips = browserSong().playlist.edit();
+    if (index < 0 || index >= static_cast<int>(clips.size())) return 0;
+    clips.erase(clips.begin() + index);
+    return 1;
+}
+
 namespace
 {
 lynx::workspace::Layout& browserWorkspace()
