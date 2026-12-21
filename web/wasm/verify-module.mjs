@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -50,3 +50,20 @@ if (instance.exports.lynx_web_metronome_tick_sample(-1) !== 0) {
 }
 console.log(`LYNX metronome sample access: first audible sample ${firstTickSample}`);
 console.log("Exports:", exports.map((entry) => `${entry.kind} ${entry.name}`).join(", "));
+
+const oscFrames = instance.exports.lynx_web_three_osc_frames();
+const oscPeak = instance.exports.lynx_web_three_osc_peak();
+if (oscFrames !== 2048) {
+  throw new Error(`Unexpected 3x Osc render length: expected 2048 frames, got ${oscFrames}`);
+}
+if (!Number.isFinite(oscPeak) || oscPeak < 1e-5 || oscPeak > 2.0) {
+  throw new Error(`Unexpected 3x Osc render peak: ${oscPeak}`);
+}
+const oscFirstSample = instance.exports.lynx_web_three_osc_sample(2);
+if (!Number.isFinite(oscFirstSample) || Math.abs(oscFirstSample) < 1e-6) {
+  throw new Error(`Unexpected first 3x Osc stereo sample: ${oscFirstSample}`);
+}
+if (instance.exports.lynx_web_three_osc_sample(-1) !== 0) {
+  throw new Error("3x Osc sample bounds check failed");
+}
+console.log(`LYNX 3x Osc renderer: ${oscFrames} stereo frames, peak ${oscPeak}`);
