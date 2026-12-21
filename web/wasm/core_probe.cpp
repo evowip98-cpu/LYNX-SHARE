@@ -379,14 +379,14 @@ extern "C" double lynx_web_song_note_value(int index, int field)
         default: return 0.0;
     }
 }
-extern "C" int lynx_web_song_toggle_note(int channel, int key, std::int64_t start, std::int64_t length)
+extern "C" int lynx_web_song_toggle_note(int channel, int key, int start, int length)
 {
     auto* pattern = browserPattern();
     if (pattern == nullptr || channel < 0 || channel >= static_cast<int>(browserSong().channels.size()) ||
         key < 0 || key > 127 || start < 0 || start >= lynx::ppq * 16 ||
         length <= 0 || length > lynx::ppq * 16) return 0;
     const auto found = std::find_if(pattern->notes.begin(), pattern->notes.end(), [&] (const lynx::Note& note) {
-        return note.channel == channel && note.key == key && note.start == start;
+        return note.channel == channel && note.key == key && note.start == static_cast<std::int64_t>(start);
     });
     if (found != pattern->notes.end())
         pattern->notes.erase(found);
