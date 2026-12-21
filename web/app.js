@@ -19,7 +19,7 @@ function render(){
       panel.style.top=`${workspace.lynx_web_workspace_y(id)}px`;
       panel.style.width=`${workspace.lynx_web_workspace_w(id)}px`;
       panel.style.height=`${workspace.lynx_web_workspace_h(id)}px`;
-      panel.classList.toggle("maximised",workspace.lynx_web_workspace_maximised(id)===1);
+      panel.classList.toggle("maximised",!workspace && false);
       panel.style.right="auto";panel.style.bottom="auto";
     }
     const count=workspace.lynx_web_workspace_stack_size();
