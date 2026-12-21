@@ -28,3 +28,14 @@ This audit is based on the current source on `web-port/initial-scaffold`. It is 
 4. Add the AudioWorklet bridge only once the real scheduler/render boundary is clear.
 
 No browser runtime or feature parity is claimed by this audit.
+
+## Application entry-point and UI boundary
+
+The desktop entry point is `src/Main.cpp`. It includes JUCE GUI headers and wires together the desktop engine, platform services, and a large set of UI components. The architecture document identifies `src/ui/` as the Channel Rack, Piano Roll, Playlist, Mixer, and related windows; these are native JUCE components, not browser-ready HTML.
+
+This confirms that a faithful browser port needs two coordinated tracks:
+
+- Keep the existing C++ song/model and audio-processing code wherever it can be built for WebAssembly, replacing only platform-specific audio/device and plugin-host services with browser equivalents.
+- Recreate the existing UI workflows in browser technologies, using the original source and behavior as the specification. A screenshot-like static page would not be feature parity.
+
+The current CI probe is intentionally narrow. It first checks the real model headers and then attempts to link a small standalone WebAssembly module exporting the default song tempo. It does not yet build the full renderer, audio engine, or user interface.
