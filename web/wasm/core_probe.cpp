@@ -2,6 +2,10 @@
 #include "core/Song.h"
 #include "core/Scheduler.h"
 #include "core/MidiGenerateOptions.h"
+#include "core/MetronomeVoice.h"
+
+#include <algorithm>
+#include <cmath>
 
 static_assert(lynx::ppq == 960);
 static_assert(lynx::ticksPerStep == 240);
@@ -40,4 +44,21 @@ extern "C" int lynx_web_scheduler_smoke_test()
         && off.sampleOffset == 24000
         && on.key == 60
         && off.key == 60;
+}
+
+
+// Exercise the original LYNX metronome sample generator in WebAssembly.
+extern "C" int lynx_web_metronome_tick_frames()
+{
+    const auto sample = lynx::metronome::fallbackSound(1, 44100.0);
+    return sample.frames();
+}
+
+extern "C" float lynx_web_metronome_tick_peak()
+{
+    const auto sample = lynx::metronome::fallbackSound(1, 44100.0);
+    float peak = 0.0f;
+    for (const auto value : sample.left)
+        peak = std::max(peak, std::abs(value));
+    return peak;
 }
