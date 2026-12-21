@@ -80,3 +80,11 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - The 3x Osc preview page now plays this production `Instrument`-interface output rather than the separate offline reference-renderer export.
 - CI must complete the newly expanded Emscripten link and runtime assertions before this probe is counted as validated.
 - Remaining gap: move the actual voice rendering into a persistent AudioWorklet/WASM instance with a sample-accurate command queue; this test currently renders its short sequence before playback.
+
+
+## Browser filesystem boundary
+
+- The first real-time Instrument probe exposed WASI file-descriptor imports from the native 3x Osc WAV-path reader. That is not a suitable browser dependency.
+- `ThreeOsc.cpp` now excludes native path/file-stream access when compiled with Emscripten; desktop builds keep the existing WAV path reader unchanged.
+- Browser custom-wave loading remains intentionally unsupported until a web adapter can pass decoded sample data into the instrument without native paths.
+- The next CI run must confirm that the WebAssembly module no longer imports WASI file functions and that the production Instrument test executes.
