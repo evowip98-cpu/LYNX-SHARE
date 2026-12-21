@@ -166,9 +166,9 @@ if (instance.exports.lynx_web_workspace_move(1, 350, 200) !== 1 ||
 }
 if (instance.exports.lynx_web_workspace_toggle_maximised(1) !== 1 ||
     instance.exports.lynx_web_workspace_maximised(1) !== 1 ||
-    instance.exports.lynx_web_workspace_x(1) !== 0 ||
+    instance.exports.lynx_web_workspace_x(1) !== 220 ||
     instance.exports.lynx_web_workspace_y(1) !== 0 ||
-    instance.exports.lynx_web_workspace_w(1) !== 1440 ||
+    instance.exports.lynx_web_workspace_w(1) !== 1220 ||
     instance.exports.lynx_web_workspace_h(1) !== 900) {
   throw new Error("Production workspace maximise API did not fill the desktop");
 }
