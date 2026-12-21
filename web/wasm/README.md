@@ -22,7 +22,7 @@ The WebAssembly module creates the production instrument with `lynx::makeThreeOs
 
 ## What CI currently verifies
 
-The Emscripten workflow compiles and links the real MIDI generator, Pattern scheduler, metronome generator and 3x Osc reference renderer. Node instantiates the resulting module and checks the scheduler's note-on/off sample positions, metronome sample data, and 3x Osc render length, non-silent peak and sample bounds. It also syntax-checks both AudioWorklet JavaScript files.
+The Emscripten workflow compiles and links the real MIDI generator, Pattern scheduler, metronome generator and 3x Osc reference renderer. Node instantiates the resulting module and checks the scheduler's note-on/off sample positions, metronome sample data, the offline and production Instrument 3x Osc render paths, and the production workspace model (default panel visibility, focus toggles, Browser docking and layout save/restore at a different window size). It also syntax-checks both AudioWorklet JavaScript files.
 
 ## Not implemented yet
 
