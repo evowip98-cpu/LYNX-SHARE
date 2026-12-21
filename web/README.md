@@ -24,7 +24,7 @@ Then open `http://localhost:8000/web/`.
 
 GitHub Actions run [50860643682](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50860643682) passed Emscripten setup, C++ syntax compilation, WebAssembly linking, browser/worklet syntax checks and Node runtime tests. The tests verified finite, non-silent audio output from both Pattern and Song schedulers.
 
-The workflow artifact `lynx-core-webassembly-probe` contains `lynx-core-probe.wasm`. Download it from the Actions run and place it at `web/wasm/lynx-core-probe.wasm` to activate the production workspace and Song model in the browser.
+On a successful push build, GitHub Actions verifies and commits `web/wasm/lynx-core-probe.wasm` into this branch automatically. The same file is also uploaded as the `lynx-core-webassembly-probe` Actions artifact. This makes the production workspace and Song model load when the repository is served locally; the module is still a portability probe, not a complete DAW engine.
 
 ## Important limits
 
