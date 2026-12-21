@@ -16,6 +16,10 @@ on:
       - '.github/workflows/webassembly-probe.yml'
   workflow_dispatch:
 
+concurrency:
+  group: webassembly-probe-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   emscripten-core-probe:
     runs-on: ubuntu-24.04
