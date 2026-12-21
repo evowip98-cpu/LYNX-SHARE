@@ -1,0 +1,52 @@
+name: Publish LYNX SHARE Web preview
+
+on:
+  push:
+    branches:
+      - web-port/initial-scaffold
+    paths:
+      - 'web/**'
+      - '.github/workflows/web-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout web port
+        uses: actions/checkout@v5
+      - name: Verify required browser files
+        run: |
+          test -s web/index.html
+          test -s web/app.js
+          test -s web/styles.css
+          test -s web/wasm/lynx-core-probe.wasm
+          test -s web/wasm/three-osc-live-worklet.js
+          node --check web/app.js
+          node --check web/wasm/three-osc-live-worklet.js
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4

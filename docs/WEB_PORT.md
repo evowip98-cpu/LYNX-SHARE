@@ -35,3 +35,8 @@ The browser shell is additive. Do not remove or alter the native desktop target 
 4. Add sample import, browser file access and supported audio clip playback.
 5. Expand the UI and test it in actual desktop and mobile browsers.
 6. Perform a separate security review and malware scan of distributable artifacts before release.
+
+
+## Opening the browser preview
+
+The GitHub Pages deployment workflow publishes the `web/` directory from `web-port/initial-scaffold`. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions** once in the fork. The expected address is `https://evowip98-cpu.github.io/LYNX-SHARE/`. If Pages is unavailable, use the local Python server described in `web/README.md`.

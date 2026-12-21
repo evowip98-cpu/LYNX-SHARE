@@ -34,3 +34,25 @@ This is not a complete port of the JUCE application. Playback currently gives ea
 Native `.lynx` project serialization is JUCE-coupled and is not yet ported. Do not treat any browser-only snapshot as a native LYNX project. Native VST/AU/CLAP hosting and direct hardware/device access are not available in a normal browser without alternatives.
 
 The native desktop app remains unchanged. This web folder is additive.
+
+
+## Publish and open the web preview
+
+The repository includes a GitHub Pages workflow at `.github/workflows/web-pages.yml`. It publishes the contents of this `web/` directory after a push to `web-port/initial-scaffold`.
+
+One-time GitHub setting (repository owner action):
+1. Open the repository **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Return to the **Actions** tab and run **Publish LYNX SHARE Web preview** with **Run workflow** if the first automatic deployment did not start.
+
+After the workflow reports success, the website address is:
+
+`https://evowip98-cpu.github.io/LYNX-SHARE/`
+
+If GitHub Pages is unavailable or disabled for the fork, run locally from the repository root:
+
+```bash
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/web/` in a browser. Keep the terminal window open while using the site.
