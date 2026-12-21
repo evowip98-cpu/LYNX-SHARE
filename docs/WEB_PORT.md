@@ -42,7 +42,7 @@ The desktop project documents these layers:
 
 The WebAssembly probe has compiled and run successfully in GitHub Actions (run 50843503660). It links production `MidiGenerate.cpp`, `Scheduler.cpp`, `Song.cpp`, `MetronomeVoice.h` and `ThreeOsc.cpp` code. Node instantiates the module and checks the Shape preset endpoint, real Pattern note-on/off sample offsets, metronome sample data, and a 2,048-frame stereo render from the production `lynx::threeosc::renderReference` path. This confirms these narrow code paths execute in WebAssembly; it does not prove the full Song renderer, real-time instrument engine, mixer or complete application.
 
-The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`; the browser audio boundary is in `docs/WEB_PORT_AUDIO_BOUNDARY.md`, and the production renderer dependency audit is in `docs/WEB_PORT_RENDERER_AUDIT.md`. A production Scheduler smoke test creates a real Pattern note, calls `schedulePatternLoop`, and checks the resulting note-on and note-off sample offsets; this passes in CI. Two isolated browser previews now route the original metronome sample and an offline-rendered 3x Osc stereo note through separate AudioWorklets. The 3x Osc preview is not yet a real-time synth voice, and neither preview is the full song renderer. The renderer audit confirms that `RackRenderer.cpp` pulls in a large production dependency graph, so the next implementation slice must be one real built-in instrument with a narrow render entry point, not the entire native renderer at once. Keep the desktop build working throughout.
+The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`; the browser audio boundary is in `docs/WEB_PORT_AUDIO_BOUNDARY.md`, and the production renderer dependency audit is in `docs/WEB_PORT_RENDERER_AUDIT.md`. A production Scheduler smoke test creates a real Pattern note, calls `schedulePatternLoop`, and checks the resulting note-on and note-off sample offsets; this passes in CI. Two isolated browser previews now route the original metronome sample and a block-rendered 3x Osc note through separate AudioWorklets. The 3x Osc probe exercises `makeThreeOscInstrument`, `prepare`, `noteOn`, repeated `render` blocks and `noteOff`; the browser still plays the resulting short buffer rather than running the synth continuously inside AudioWorklet. The renderer audit confirms that `RackRenderer.cpp` pulls in a large production dependency graph, so the next implementation slice must be one real built-in instrument with a narrow render entry point, not the entire native renderer at once. Keep the desktop build working throughout.
 
 
 ## Browser audio proof of concept (in progress)
@@ -62,7 +62,7 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - The probe constructs a minimal version-14 3x Osc state with the production default voice-processor snapshot, triggers one note, and renders 2,048 stereo frames.
 - Node-side checks verify the render length, non-silent finite peak, sample access, and bounds handling.
 - The Emscripten workflow links `ThreeOsc.cpp`; compile, link and Node runtime checks passed in GitHub Actions run 50843503660.
-- This is an offline reference-renderer test. A separate stereo AudioWorklet preview now plays its rendered samples; this is not yet a real-time instrument voice or continuous note scheduler.
+- This is an offline reference-renderer test. A separate stereo AudioWorklet preview now plays samples from the production Instrument interface; the voice is rendered in a test harness before playback, not yet continuously inside AudioWorklet.
 
 
 
@@ -72,3 +72,11 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - The worklet preserves interleaved left/right samples. The page resamples the 44.1 kHz probe output to the browser AudioContext sample rate.
 - The CI workflow now syntax-checks both metronome and 3x Osc worklet scripts; this newer workflow revision is awaiting its run result.
 - This is a short offline render followed by browser playback, not a real-time instrument integrated into the song transport.
+
+
+## Production Instrument API probe
+
+- The probe now instantiates the original 3x Osc with `makeThreeOscInstrument`, prepares it at 44.1 kHz, triggers a note, renders 128-frame blocks, sends note-off, and captures stereo output.
+- The 3x Osc preview page now plays this production `Instrument`-interface output rather than the separate offline reference-renderer export.
+- CI must complete the newly expanded Emscripten link and runtime assertions before this probe is counted as validated.
+- Remaining gap: move the actual voice rendering into a persistent AudioWorklet/WASM instance with a sample-accurate command queue; this test currently renders its short sequence before playback.
