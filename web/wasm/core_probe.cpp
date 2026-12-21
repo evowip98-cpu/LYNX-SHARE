@@ -1,4 +1,4 @@
-// Minimal WebAssembly smoke test for a real LYNX SHARE core data type.
+// WebAssembly smoke tests for real LYNX SHARE core behavior.
 #include "core/Song.h"
 #include "core/Scheduler.h"
 #include "core/MidiGenerateOptions.h"
@@ -10,4 +10,32 @@ extern "C" float lynx_web_default_shape_level()
 {
     const lynx::midigen::ShapeOptions options;
     return options.levels[lynx::midigen::ShapeOptions::levelCount - 1];
+}
+
+// Schedule one real LYNX Pattern note through the production scheduler.
+// At 0.04 ticks/sample, a 960-tick note ends at sample 24000.
+extern "C" int lynx_web_scheduler_smoke_test()
+{
+    lynx::Pattern pattern;
+    lynx::Note note;
+    note.start = 0;
+    note.length = lynx::ppq;
+    note.key = 60;
+    note.velocity = 1.0f;
+    note.channel = 0;
+    pattern.notes.push_back(note);
+
+    lynx::EventBuffer events;
+    lynx::schedulePatternLoop(pattern, lynx::ppq * 4, 0.0, 25000, 0.04, events);
+
+    if (events.size() != 2)
+        return 0;
+    const auto& on = events[0];
+    const auto& off = events[1];
+    return on.type == lynx::NoteEvent::Type::on
+        && off.type == lynx::NoteEvent::Type::off
+        && on.sampleOffset == 0
+        && off.sampleOffset == 24000
+        && on.key == 60
+        && off.key == 60;
 }
