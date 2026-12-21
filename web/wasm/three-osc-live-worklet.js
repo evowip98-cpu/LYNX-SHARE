@@ -20,7 +20,7 @@ class LynxThreeOscLiveProcessor extends AudioWorkletProcessor {
       const response = await fetch(wasmUrl);
       if (!response.ok) throw new Error(`WebAssembly request failed: ${response.status}`);
       const bytes = await response.arrayBuffer();
-      const { instance } = await WebAssembly.instantiate(bytes, {});
+      const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: { fd_close: () => 0 } });
       const wasm = instance.exports;
       if (wasm.lynx_web_three_osc_realtime_prepare(sampleRate) !== 1) {
         throw new Error("LYNX 3x Osc could not prepare for this audio device");
