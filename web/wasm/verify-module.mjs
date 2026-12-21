@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr", "lynx_web_song_init", "lynx_web_song_set_bpm", "lynx_web_song_bpm", "lynx_web_song_channel_count", "lynx_web_song_toggle_step", "lynx_web_song_has_step", "lynx_web_song_note_count", "lynx_web_song_note_value", "lynx_web_song_toggle_note", "lynx_web_song_clip_count", "lynx_web_song_clip_value", "lynx_web_song_add_pattern_clip", "lynx_web_song_move_clip", "lynx_web_song_remove_clip"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr", "lynx_web_song_init", "lynx_web_song_set_bpm", "lynx_web_song_bpm", "lynx_web_song_channel_count", "lynx_web_song_toggle_step", "lynx_web_song_has_step", "lynx_web_song_note_count", "lynx_web_song_note_value", "lynx_web_song_toggle_note", "lynx_web_song_clip_count", "lynx_web_song_clip_value", "lynx_web_song_add_pattern_clip", "lynx_web_song_move_clip", "lynx_web_song_remove_clip", "lynx_web_transport_clear_notes", "lynx_web_transport_add_note", "lynx_web_transport_prepare", "lynx_web_transport_start", "lynx_web_transport_stop", "lynx_web_transport_playing", "lynx_web_transport_render"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -222,3 +222,28 @@ if (instance.exports.lynx_web_song_move_clip(0, 3, 1920) !== 1 ||
 }
 console.log("LYNX production Song model: channel rack steps, piano-roll notes and tempo verified");
 console.log("LYNX workspace browser API: geometry, focus, docking, resize, move, snap, maximise and restore verified");
+
+if (instance.exports.lynx_web_song_init() !== 1 ||
+    instance.exports.lynx_web_transport_prepare(44100) !== 1 ||
+    instance.exports.lynx_web_transport_clear_notes() !== 1 ||
+    instance.exports.lynx_web_transport_add_note(0, 69, 0, 960, 0.9) !== 1 ||
+    instance.exports.lynx_web_transport_start() !== 1 ||
+    instance.exports.lynx_web_transport_playing() !== 1 ||
+    instance.exports.lynx_web_transport_render(128) !== 1) {
+  throw new Error("Production Pattern transport could not start and render");
+}
+const transportPointer = instance.exports.lynx_web_three_osc_realtime_buffer_ptr();
+const transportSamples = new Float32Array(instance.exports.memory.buffer, transportPointer, 256);
+let transportPeak = 0;
+for (const sample of transportSamples) {
+  if (!Number.isFinite(sample)) throw new Error("Non-finite sample from production Pattern transport");
+  transportPeak = Math.max(transportPeak, Math.abs(sample));
+}
+if (transportPeak < 1e-5 || transportPeak > 2.0) {
+  throw new Error(`Unexpected production Pattern transport output peak: ${transportPeak}`);
+}
+if (instance.exports.lynx_web_transport_stop() !== 1 ||
+    instance.exports.lynx_web_transport_playing() !== 0) {
+  throw new Error("Production Pattern transport did not stop");
+}
+console.log(`LYNX Pattern transport: production scheduler rendered audio, peak ${transportPeak}`);
