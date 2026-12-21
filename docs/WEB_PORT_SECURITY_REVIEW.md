@@ -4,8 +4,9 @@ Review scope: static inspection of the public source tree and web-port branch on
 
 ## Findings
 
-- The tracked repository tree inspected for this review contained no prebuilt `.exe`, `.dll`, `.so`, `.dylib`, `.msi`, `.wasm`, `.appx`, `.apk`, `.jar` or `.class` files. It does contain source code, scripts, fonts, images, model/data assets and third-party libraries.
-- The browser port is additive. Its current application files load the local WebAssembly module and AudioWorklet from the same `web/wasm/` directory; the browser shell does not need the native installers or the separate server deployment scripts.
+- The initial source-tree inventory found no native installers or plugin binaries (`.exe`, `.dll`, `.so`, `.dylib`, `.msi`, `.appx`, `.apk`, `.jar` or `.class`). The web-port branch now contains `web/wasm/lynx-core-probe.wasm`, a generated browser test module built by the repository's Emscripten workflow from checked-out source. It is not a native installer or desktop executable.
+- The browser port is additive. Its application loads the local WebAssembly module and AudioWorklet from `web/wasm/`; the generated module is committed by CI only after compilation, import checks and runtime assertions pass. The verifier currently allows only the `wasi_snapshot_preview1.fd_close` WebAssembly import. The browser shell does not need the native installers or separate server deployment scripts.
+- The committed `.wasm` is a portability/test probe, not the complete LYNX SHARE application. Its successful runtime checks do not certify every source file or feature in the repository.
 - `resources/plugin/install.cmd` and `resources/plugin/install.sh` copy plugin bundles into system/common plugin scan directories; the Windows script requires administrator rights. Do not run these unless you deliberately want to install the LYNX plugins.
 - `resources/linux/install.sh` installs the desktop app in the current user's home directories. Its uninstall mode removes the named LYNX install paths.
 - `server/setup.sh` is a server-administration script: it installs packages and configures services, logs, firewall-related components and systemd units. It is unrelated to the browser port and should not be run on a personal PC to use the web app.
@@ -15,11 +16,11 @@ Review scope: static inspection of the public source tree and web-port branch on
 
 ## Safe-use guidance
 
-1. For the browser port, use only the web files and the WebAssembly artifact produced by the repository's own successful Actions workflow. Do not run the desktop/plugin installers or server scripts.
+1. For the browser port, use the web files and the CI-generated `web/wasm/lynx-core-probe.wasm` from this branch. Do not run the desktop/plugin installers or server scripts.
 2. Keep Remote Control disabled unless you intentionally need it. Treat its token and online-session invite codes as credentials.
 3. If you later download a native release or plugin bundle, scan that exact downloaded file with Windows Security or another reputable antivirus before opening/installing it.
 4. Review the exact release, commit and download source before trusting any binary. A source-only inspection cannot prove what a separately built binary contains.
 
 ## What was not done
 
-No executable binary was available in the inspected tracked tree for an antivirus upload/scan. No Windows Defender, VirusTotal or other malware scanner was run. No claim of “virus-free” is made. The checks above are limited to repository inventory and targeted static source inspection.
+No native Windows/macOS/Linux executable or plugin binary was submitted to an antivirus service. The browser `.wasm` module was compiled from source and checked for unexpected imports and runtime behavior, but no Windows Defender, VirusTotal or other malware scanner was run. No claim of “virus-free” is made. The checks above are limited to repository inventory, targeted static source inspection and the stated WebAssembly tests.

@@ -17,7 +17,7 @@ This is a port of the existing C++ project, not a visual-only imitation. The bro
 - Persistent browser AudioWorklet host with four independent production C++ `lynx::Instrument` 3x Osc channel instances.
 - Browser panel maximise/restore state now follows the production workspace model.
 
-GitHub Actions run [50861871827](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50861871827) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The workflow now commits the verified browser probe module into the web-port branch after a successful push build, and also uploads it as an Actions artifact.
+GitHub Actions run [50862771800](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50862771800) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The workflow now commits the verified browser probe module into the web-port branch after a successful push build, and also uploads it as an Actions artifact.
 
 ## Current limitations
 
