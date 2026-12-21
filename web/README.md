@@ -9,6 +9,7 @@ Serve the repository's `web/` directory over HTTP (for example with `python3 -m 
 - Show/hide controls, production C++ window dragging/snapping/maximising, F5/F6/F7/F9 and Alt+B shortcuts.
 - The Channel Rack's 16-step buttons call the real C++ `Pattern::toggleStep` on a production `Song` model compiled to WebAssembly.
 - The Piano Roll's 16×8 note grid adds/removes real `lynx::Note` objects in that same production Song model; its C4–C5 keys play the production 3x Osc instrument in a Web Audio AudioWorklet.
+- Pattern-mode Play/Stop now calls the production `schedulePatternLoop` scheduler from the AudioWorklet, rendering scheduled note-on/note-off events through the original C++ 3x Osc `Instrument`. The worklet receives a note snapshot from the browser Song model; tempo and note edits are synchronised.
 - The tempo field updates the production Song model (20–300 BPM).
 - The Playlist can create, display, drag between tracks/bars and remove pattern clips in the production `Song::playlist` model; movement snaps to whole bars and positions/lengths are expressed in musical ticks.
 - An interactive 16-step visual grid with example patterns.
@@ -16,7 +17,7 @@ Serve the repository's `web/` directory over HTTP (for example with `python3 -m 
 
 ## Important limits
 
-This is an early browser UI shell, not a complete port of the JUCE application. The Playlist's basic pattern-clip creation, display and removal now use the production Song model, but drag editing, arrangement switching, undo history, project file formats, sample browser, audio scheduler and full mixer are not yet connected. Step patterns and Piano Roll note editing modify the in-memory Song model; persistence is not implemented yet. The production Song editor, Piano Roll keyboard and isolated 3x Osc test all require `web/wasm/lynx-core-probe.wasm` from a successful Actions run. The Piano Roll sends live note events to the persistent C++ instrument runtime.
+This is an early browser UI shell, not a complete port of the JUCE application. The Playlist's basic pattern-clip creation, display, drag movement and removal use the production Song model. Pattern-mode playback uses the production pattern scheduler and 3x Osc instrument; Song/Playlist arrangement playback, other instrument types, audio clips, automation, undo history, project file formats, sample browser and full mixer are not yet connected. Step patterns and Piano Roll note editing modify the in-memory Song model; persistence is not implemented yet. The production Song editor, Piano Roll keyboard and isolated 3x Osc test all require `web/wasm/lynx-core-probe.wasm` from a successful Actions run. The Piano Roll keyboard sends live note events to the persistent C++ instrument runtime. Pattern playback currently routes scheduled notes through one 3x Osc instance as a first audio-engine integration step; it is not yet a full recreation of LYNX's multi-channel audio engine.
 
 The current GitHub Actions artifact contains `lynx-core-probe.wasm`; place it in `web/wasm/` as `lynx-core-probe.wasm` to activate the production workspace model and the separate live instrument test. The browser workspace still needs a successful Actions run after the latest workspace API changes.
 
