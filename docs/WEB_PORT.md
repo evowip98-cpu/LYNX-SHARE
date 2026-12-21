@@ -106,3 +106,5 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - The shell includes show/hide, basic drag/maximise behavior, panel shortcuts, a 16-step visual grid and a link to the live 3x Osc AudioWorklet proof of concept.
 - This is not yet a functional DAW port: transport, clips, steps, mixer, project menus and tempo are not connected to the production song/audio engine. The scope and local serving instructions are in `web/README.md`.
 - GitHub Actions now syntax-checks the browser app JavaScript as well as the AudioWorklets and watches changes to the top-level web UI files.
+
+- The browser shell now loads the production workspace model through exported WebAssembly functions: initial layout, panel visibility, focus-aware toggles, hide, stacking order and resize. If the artifact is not present it retains a CSS fallback. New assertions check the exact default rectangles, enum ordering, toggle semantics, Browser-first stacking and dock-width preservation on resize.
