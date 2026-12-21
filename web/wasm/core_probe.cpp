@@ -422,7 +422,6 @@ extern "C" int lynx_web_transport_render(int frames)
     }
     return 1;
 }
-}
 
 extern "C" int lynx_web_song_init()
 {
