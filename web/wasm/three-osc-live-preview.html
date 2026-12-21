@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LYNX SHARE · Live 3x Osc WebAssembly test</title>
+  <style>
+    :root { color-scheme: dark; font: 14px/1.5 system-ui, sans-serif; background: #17191d; color: #e8eaf0; }
+    body { max-width: 720px; margin: 8vh auto; padding: 24px; }
+    main { border: 1px solid #343943; border-radius: 12px; padding: 24px; background: #20232a; }
+    h1 { margin-top: 0; font-size: 1.35rem; }
+    p { color: #b6bdc9; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { border: 0; border-radius: 7px; padding: 12px 18px; color: #fff; background: #526bd8; font: inherit; cursor: pointer; }
+    button.secondary { background: #424854; }
+    button:disabled { opacity: .5; cursor: wait; }
+    #status { min-height: 1.5em; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LYNX SHARE · Live 3x Osc</h1>
+    <p>This proof of concept runs the production C++ 3x Osc Instrument inside an AudioWorklet. The browser sends note-on and note-off messages; the worklet asks WebAssembly to render each audio block. It is not yet the complete LYNX SHARE song engine or interface.</p>
+    <div class="controls">
+      <button id="start" disabled>Start audio</button>
+      <button id="stop" class="secondary" disabled>Stop note</button>
+    </div>
+    <p id="status" role="status">Loading the browser audio test…</p>
+  </main>
+  <script type="module">
+    const start = document.querySelector("#start");
+    const stop = document.querySelector("#stop");
+    const status = document.querySelector("#status");
+    let context;
+    let node;
+    let noteActive = false;
+
+    start.addEventListener("click", async () => {
+      start.disabled = true;
+      try {
+        context ??= new AudioContext();
+        await context.resume();
+        if (!node) {
+          node = new AudioWorkletNode(context, "lynx-three-osc-live", {
+            numberOfInputs: 0,
+            numberOfOutputs: 1,
+            outputChannelCount: [2],
+            processorOptions: { wasmUrl: new URL("./lynx-core-probe.wasm", import.meta.url).href }
+          });
+          node.port.onmessage = ({ data }) => {
+            if (data.type === "ready") {
+              status.textContent = "LYNX 3x Osc is running in AudioWorklet/WebAssembly.";
+              start.disabled = false;
+              stop.disabled = false;
+              if (!noteActive) {
+                node.port.postMessage({ type: "note-on", key: 69, velocity: 0.9 });
+                noteActive = true;
+              }
+            } else if (data.type === "error") {
+              status.textContent = data.message;
+              start.disabled = false;
+            }
+          };
+          node.connect(context.destination);
+          await context.audioWorklet.addModule("./three-osc-live-worklet.js");
+          status.textContent = "Preparing the original 3x Osc instrument…";
+          return;
+        }
+        node.port.postMessage({ type: "note-on", key: 69, velocity: 0.9 });
+        noteActive = true;
+        stop.disabled = false;
+        status.textContent = "A4 note sent to the original LYNX 3x Osc instrument.";
+      } catch (error) {
+        status.textContent = error.message;
+        start.disabled = false;
+      }
+    });
+
+    stop.addEventListener("click", () => {
+      if (node && noteActive) {
+        node.port.postMessage({ type: "note-off", key: 69 });
+        noteActive = false;
+        status.textContent = "Note-off sent; the original instrument is releasing the voice.";
+      }
+    });
+  </script>
+</body>
+</html>
