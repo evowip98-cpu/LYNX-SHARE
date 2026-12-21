@@ -27,3 +27,17 @@ The Emscripten workflow compiles and links the real MIDI generator, Pattern sche
 ## Not implemented yet
 
 The probe is not the full RackRenderer, instrument rack, mixer, effects chain, project/sample I/O, plugin hosting or original desktop UI. The web previews are isolated tests to establish that specific production C++ code can execute in WebAssembly and feed browser audio.
+
+## Live 3x Osc AudioWorklet test
+
+1. Build the latest `lynx-core-webassembly-probe` artifact from a successful GitHub Actions run.
+2. Place `lynx-core-probe.wasm` next to `three-osc-live-preview.html`.
+3. Serve this folder over localhost and open `three-osc-live-preview.html`.
+4. Press **Start audio**. The AudioWorklet loads the standalone WebAssembly module, prepares the original 3x Osc instrument, then renders each browser audio block through the production `Instrument::render` API.
+5. Press **Stop note** to send the note-off event to the instrument.
+
+The worklet keeps a fixed stereo buffer in WASM memory and sends note events over its message port. The C++ instrument is prepared before the first audio callback; the render callback uses bounded buffers and does not perform native file I/O. This is the first persistent live-voice proof of concept, not yet the song scheduler, polyphonic command queue, full mixer/effects graph or finished application.
+
+## Workspace model test
+
+The Emscripten probe also links `src/core/Workspace.cpp` and checks the actual layout model: initial Browser/Playlist/Channel Rack placement, Piano Roll focus toggling, Browser docking to the right, and layout serialisation/restoration at a different desktop size. The native JUCE window drawing and drag/resize interactions remain to be ported.
