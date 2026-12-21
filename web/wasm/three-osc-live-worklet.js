@@ -1,0 +1,73 @@
+class LynxThreeOscLiveProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    this.ready = false;
+    this.wasm = null;
+    this.samples = null;
+    this.pendingMessages = [];
+    this.port.onmessage = ({ data }) => {
+      if (!this.ready) {
+        this.pendingMessages.push(data);
+        return;
+      }
+      this.handleMessage(data);
+    };
+    this.initialise(options.processorOptions.wasmUrl);
+  }
+
+  async initialise(wasmUrl) {
+    try {
+      const response = await fetch(wasmUrl);
+      if (!response.ok) throw new Error(`WebAssembly request failed: ${response.status}`);
+      const bytes = await response.arrayBuffer();
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      const wasm = instance.exports;
+      if (wasm.lynx_web_three_osc_realtime_prepare(sampleRate) !== 1) {
+        throw new Error("LYNX 3x Osc could not prepare for this audio device");
+      }
+      const pointer = wasm.lynx_web_three_osc_realtime_buffer_ptr();
+      if (!wasm.memory || pointer === 0) throw new Error("LYNX audio buffer is unavailable");
+      this.wasm = wasm;
+      // The C++ runtime owns a fixed 512-frame buffer. prepare() is complete before this view is created;
+      // render() and note events never grow WASM memory.
+      this.samples = new Float32Array(wasm.memory.buffer, pointer, 1024);
+      this.ready = true;
+      for (const message of this.pendingMessages) this.handleMessage(message);
+      this.pendingMessages.length = 0;
+      this.port.postMessage({ type: "ready" });
+    } catch (error) {
+      this.port.postMessage({ type: "error", message: error.message });
+    }
+  }
+
+  handleMessage(message) {
+    if (!this.wasm) return;
+    if (message?.type === "note-on") {
+      this.wasm.lynx_web_three_osc_realtime_note_on(message.key, message.velocity);
+    } else if (message?.type === "note-off") {
+      this.wasm.lynx_web_three_osc_realtime_note_off(message.key);
+    } else if (message?.type === "all-notes-off") {
+      for (let key = 0; key < 128; key++) this.wasm.lynx_web_three_osc_realtime_note_off(key);
+    }
+  }
+
+  process(_inputs, outputs) {
+    const channels = outputs[0];
+    const frames = channels?.[0]?.length ?? 0;
+    if (!this.ready || !this.wasm || frames <= 0 || frames > 512 ||
+        this.wasm.lynx_web_three_osc_realtime_render(frames) !== 1) {
+      for (const channel of channels ?? []) channel.fill(0);
+      return true;
+    }
+    const left = channels[0];
+    const right = channels[1];
+    for (let i = 0; i < frames; i++) {
+      if (left) left[i] = this.samples[i * 2];
+      if (right) right[i] = this.samples[i * 2 + 1];
+      for (let ch = 2; ch < channels.length; ch++) channels[ch][i] = 0;
+    }
+    return true;
+  }
+}
+
+registerProcessor("lynx-three-osc-live", LynxThreeOscLiveProcessor);
