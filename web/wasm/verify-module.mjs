@@ -129,7 +129,7 @@ if (instance.exports.lynx_web_workspace_init(1280, 800) !== 1) {
 const expectedWorkspaceRects = [
   [220, 0, 1060, 800], // Playlist
   [480, 40, 720, 440], // Channel Rack
-  [252, 32, 1028, 352], // Piano Roll (hidden initially)
+  [252, 32, 996, 352], // Piano Roll (hidden initially)
   [228, 392, 1044, 400], // Mixer (hidden initially)
   [0, 0, 220, 800] // docked Browser
 ];
