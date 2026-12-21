@@ -97,3 +97,12 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - Added `three-osc-live-preview.html` with Start audio and Stop note controls.
 - The runtime uses a fixed 512-frame stereo buffer in WASM memory. It still needs successful CI validation and a browser playback check; no claim of end-to-end playback testing is made here.
 - The browser AudioWorklet is currently a single-instrument proof of concept. It does not yet consume the production song scheduler, support polyphonic note queues or render the full rack/mixer/effects graph.
+
+
+## Browser workspace shell
+
+- Added `web/index.html`, `web/styles.css` and `web/app.js` as the first browser UI shell.
+- It uses the actual theme palette values from `src/ui/Theme.h` and the real panel names and default arrangement from `src/core/Workspace.h`: Browser, Playlist, Channel Rack, Piano Roll and Mixer.
+- The shell includes show/hide, basic drag/maximise behavior, panel shortcuts, a 16-step visual grid and a link to the live 3x Osc AudioWorklet proof of concept.
+- This is not yet a functional DAW port: transport, clips, steps, mixer, project menus and tempo are not connected to the production song/audio engine. The scope and local serving instructions are in `web/README.md`.
+- GitHub Actions now syntax-checks the browser app JavaScript as well as the AudioWorklets and watches changes to the top-level web UI files.
