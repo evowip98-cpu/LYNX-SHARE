@@ -25,7 +25,9 @@ extern "C" int lynx_web_scheduler_smoke_test()
     note.channel = 0;
     pattern.notes.push_back(note);
 
-    lynx::EventBuffer events;
+    // EventBuffer has a deliberately large fixed capacity for realtime use; keep it off the small WASM stack.
+    static lynx::EventBuffer events;
+    events.clear();
     lynx::schedulePatternLoop(pattern, lynx::ppq * 4, 0.0, 25000, 0.04, events);
 
     if (events.size() != 2)
