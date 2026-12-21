@@ -164,14 +164,54 @@ function renderPianoNotes(){
    cell.setAttribute("aria-pressed",String(on));
    cell.addEventListener("click",()=>{
     if(!songModel){announce("Connect the production Song model to edit notes");return;}
-    songModel.lynx_web_song_toggle_note(0,pitches[row],col*240,240);
+    const wasOn=songModel.lynx_web_song_note_count()>=0 && [...Array(songModel.lynx_web_song_note_count()).keys()].some(i=>songModel.lynx_web_song_note_value(i,4)===0 && songModel.lynx_web_song_note_value(i,2)===pitches[row] && songModel.lynx_web_song_note_value(i,0)===col*240);
+    if(songModel.lynx_web_song_toggle_note(0,pitches[row],col*240,240)!==1){announce("Could not edit this note");return;}
     renderPianoNotes();
-    announce(`Pattern 1 · ${on?"note removed":"note added"}`);
+    announce(`Pattern 1 · ${wasOn?"note removed":"note added"}`);
    });
    grid.append(cell);
   }
  }
 }
+
+// Playlist clips are stored and edited in the same production Song model as patterns and notes.
+function renderPlaylist(){
+ const grid=document.querySelector("#arrangement-grid");
+ if(!grid)return;
+ grid.querySelectorAll(".clip").forEach(clip=>clip.remove());
+ if(!songModel)return;
+ const count=songModel.lynx_web_song_clip_count();
+ for(let i=0;i<count;i++){
+  const pattern=songModel.lynx_web_song_clip_value(i,0);
+  const track=songModel.lynx_web_song_clip_value(i,1);
+  const start=songModel.lynx_web_song_clip_value(i,2);
+  const length=songModel.lynx_web_song_clip_value(i,3);
+  const clip=document.createElement("button");
+  clip.type="button";
+  clip.className="clip clip-red";
+  clip.style.setProperty("--row",String(track));
+  clip.style.setProperty("--start",String(start/3840));
+  clip.style.setProperty("--span",String(length/3840));
+  clip.textContent=`Pattern ${pattern+1}`;
+  clip.title="Double-click to remove this pattern clip";
+  clip.setAttribute("aria-label",`Pattern ${pattern+1}, track ${track+1}, bar ${start/3840+1}. Double-click to remove.`);
+  clip.addEventListener("dblclick",()=>{
+   if(songModel.lynx_web_song_remove_clip(i)===1){renderPlaylist();announce("Playlist clip removed from the production Song");}
+  });
+  grid.append(clip);
+ }
+}
+document.querySelector("#add-pattern-clip")?.addEventListener("click",()=>{
+ if(!songModel){announce("Load the WebAssembly Song model before editing Playlist clips");return;}
+ let nextTick=0;
+ for(let i=0;i<songModel.lynx_web_song_clip_count();i++){
+  const end=songModel.lynx_web_song_clip_value(i,2)+songModel.lynx_web_song_clip_value(i,3);
+  nextTick=Math.max(nextTick,Math.ceil(end/3840)*3840);
+ }
+ const result=songModel.lynx_web_song_add_pattern_clip(0,0,nextTick);
+ if(result>0){renderPlaylist();announce(`Pattern 1 clip added to Playlist at bar ${nextTick/3840+1}`);}
+ else announce("Could not add a pattern clip");
+});
 
 // Play notes on the original production 3x Osc instrument through the AudioWorklet runtime.
 let pianoAudioContext=null;
@@ -246,6 +286,7 @@ async function loadProductionWorkspace(){
   songModel=candidate;
   renderRack();
   renderPianoNotes();
+  renderPlaylist();
   if(workspace.lynx_web_workspace_init(desktop.clientWidth,desktop.clientHeight)!==1)throw new Error("Workspace dimensions are not supported");
   render();
   announce("Production LYNX workspace layout loaded from WebAssembly");
@@ -254,6 +295,7 @@ async function loadProductionWorkspace(){
   songModel=null;
   renderRack();
   renderPianoNotes();
+  renderPlaylist();
   render();
   announce("Using fallback layout · build and place the latest WebAssembly test artifact to load the production layout model");
  }
