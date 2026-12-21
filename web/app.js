@@ -111,6 +111,65 @@ document.querySelectorAll(".drag-handle").forEach(handle=>{
 });
 render();
 
+// Play notes on the original production 3x Osc instrument through the AudioWorklet runtime.
+let pianoAudioContext=null;
+let pianoAudioNode=null;
+let pianoAudioPromise=null;
+const heldPianoNotes=new Map();
+
+function ensurePianoAudio(){
+ if(pianoAudioPromise)return pianoAudioPromise;
+ pianoAudioPromise=(async()=>{
+  pianoAudioContext??=new AudioContext();
+  await pianoAudioContext.resume();
+  await pianoAudioContext.audioWorklet.addModule(new URL("./wasm/three-osc-live-worklet.js",import.meta.url));
+  pianoAudioNode=new AudioWorkletNode(pianoAudioContext,"lynx-three-osc-live",{
+   numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],
+   processorOptions:{wasmUrl:new URL("./wasm/lynx-core-probe.wasm",import.meta.url).href}
+  });
+  pianoAudioNode.port.onmessage=({data})=>{
+   if(data.type==="ready")announce("Piano roll · original LYNX 3x Osc instrument ready");
+   else if(data.type==="error")announce("Instrument audio error: "+data.message);
+  };
+  pianoAudioNode.connect(pianoAudioContext.destination);
+  return pianoAudioNode;
+ })().catch(error=>{
+  pianoAudioPromise=null;
+  pianoAudioNode=null;
+  announce("Could not start LYNX instrument: "+error.message);
+  throw error;
+ });
+ return pianoAudioPromise;
+}
+
+document.querySelectorAll(".keys button[data-note]").forEach(key=>{
+ key.addEventListener("pointerdown",async event=>{
+  event.preventDefault();
+  const pointerId=event.pointerId;
+  const midiNote=Number(key.dataset.note);
+  heldPianoNotes.set(pointerId,midiNote);
+  key.setPointerCapture(pointerId);
+  try{
+   const node=await ensurePianoAudio();
+   if(heldPianoNotes.get(pointerId)===midiNote)
+    node.port.postMessage({type:"note-on",key:midiNote,velocity:0.85});
+  }catch(_error){}
+ });
+ const release=event=>{
+  const midiNote=heldPianoNotes.get(event.pointerId);
+  if(midiNote===undefined)return;
+  heldPianoNotes.delete(event.pointerId);
+  pianoAudioNode?.port.postMessage({type:"note-off",key:midiNote});
+ };
+ key.addEventListener("pointerup",release);
+ key.addEventListener("pointercancel",release);
+ key.addEventListener("lostpointercapture",release);
+});
+window.addEventListener("blur",()=>{
+ heldPianoNotes.clear();
+ pianoAudioNode?.port.postMessage({type:"all-notes-off"});
+});
+
 async function loadProductionWorkspace(){
  try{
   const response=await fetch("./wasm/lynx-core-probe.wasm");
