@@ -326,25 +326,72 @@ extern "C" int lynx_web_workspace_visible(int panel)
     if (!validWorkspacePanel(panel)) return 0;
     return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].visible ? 1 : 0;
 }
+namespace
+{
+lynx::workspace::Rect workspacePanelRect(int panel)
+{
+    auto& layout = browserWorkspace();
+    const auto id = static_cast<lynx::workspace::Panel>(panel);
+    return layout[id].maximised ? layout.maximisedArea(id) : layout[id].bounds;
+}
+}
+
 extern "C" int lynx_web_workspace_x(int panel)
 {
     if (!validWorkspacePanel(panel)) return 0;
-    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.x;
+    return workspacePanelRect(panel).x;
 }
 extern "C" int lynx_web_workspace_y(int panel)
 {
     if (!validWorkspacePanel(panel)) return 0;
-    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.y;
+    return workspacePanelRect(panel).y;
 }
 extern "C" int lynx_web_workspace_w(int panel)
 {
     if (!validWorkspacePanel(panel)) return 0;
-    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.w;
+    return workspacePanelRect(panel).w;
 }
 extern "C" int lynx_web_workspace_h(int panel)
 {
     if (!validWorkspacePanel(panel)) return 0;
-    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].bounds.h;
+    return workspacePanelRect(panel).h;
+}
+extern "C" int lynx_web_workspace_maximised(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].maximised ? 1 : 0;
+}
+extern "C" int lynx_web_workspace_toggle_maximised(int panel)
+{
+    if (!validWorkspacePanel(panel)) return 0;
+    browserWorkspace().toggleMaximised(static_cast<lynx::workspace::Panel>(panel));
+    return browserWorkspace()[static_cast<lynx::workspace::Panel>(panel)].maximised ? 1 : 0;
+}
+extern "C" int lynx_web_workspace_move(int panel, int x, int y)
+{
+    using namespace lynx::workspace;
+    if (!validWorkspacePanel(panel) || panel == static_cast<int>(Panel::browser))
+        return 0;
+    auto& layout = browserWorkspace();
+    const auto id = static_cast<Panel>(panel);
+    auto& state = layout[id];
+    if (!state.visible || state.maximised || state.detached)
+        return 0;
+    Rect next = state.bounds;
+    next.x = x;
+    next.y = y;
+    std::vector<Rect> others;
+    for (int i = 0; i < panelCount; ++i)
+    {
+        const auto other = static_cast<Panel>(i);
+        if (other != id && layout[other].visible && !layout[other].detached)
+            others.push_back(layout[other].bounds);
+    }
+    next = snap(next, others, layout.width, layout.height);
+    state.bounds = next;
+    layout.bringBackOffscreen();
+    layout.bringToFront(id);
+    return 1;
 }
 extern "C" int lynx_web_workspace_resize(int width, int height)
 {
