@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15161a">
+  <title>LYNX SHARE · Web</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="app-toolbar">
+    <div class="brand"><span class="brand-mark">L</span><span>LYNX SHARE</span></div>
+    <nav class="menus" aria-label="Main menu"><button>File</button><button>Edit</button><button>Add</button><button>Options</button><button>Tools</button><button>Help</button></nav>
+    <div class="project-name" id="project-name">Untitled</div>
+    <div class="transport">
+      <div class="mode-switch" role="group" aria-label="Playback mode"><button class="active" data-mode="pattern">PAT</button><button data-mode="song">SONG</button></div>
+      <button class="transport-button" id="stop" aria-label="Stop">■</button>
+      <button class="transport-button play" id="play" aria-label="Play">▶</button>
+      <button class="transport-button" id="record" aria-label="Record">●</button>
+      <label class="tempo">BPM <input id="tempo" type="number" min="20" max="300" value="120"></label>
+      <output id="position">1:01:000</output>
+    </div>
+    <div class="toolbar-panels">
+      <button data-panel="playlist">Playlist <kbd>F5</kbd></button>
+      <button data-panel="channelRack">Rack <kbd>F6</kbd></button>
+      <button data-panel="pianoRoll">Piano <kbd>F7</kbd></button>
+      <button data-panel="mixer">Mixer <kbd>F9</kbd></button>
+      <button data-panel="browser">Browser <kbd>Alt+B</kbd></button>
+    </div>
+  </header>
+  <main class="desktop" id="desktop">
+    <aside class="panel browser" data-panel-window="browser">
+      <div class="panel-title"><span>Browser</span><div class="window-actions"><button data-hide="browser" aria-label="Close Browser">×</button></div></div>
+      <div class="browser-tabs"><button class="selected">ALL</button><button>PROJECT</button><button>PLUGINS</button></div>
+      <input class="search" type="search" placeholder="Search..." aria-label="Search Browser">
+      <div class="browser-tree">
+        <details open><summary>★ Favorites</summary><div class="tree-child">No favorites yet</div></details>
+        <details open><summary>▸ Current project</summary><div class="tree-child">Patterns<br>Channels<br>Automation</div></details>
+        <details><summary>▸ Plugin database</summary><div class="tree-child">Generators<br>Effects</div></details>
+        <details><summary>▸ Packs</summary><div class="tree-child">Drums<br>Instruments<br>Loops</div></details>
+        <details><summary>▸ User library</summary></details>
+      </div>
+      <div class="browser-footer">Browser · Web preview</div>
+    </aside>
+
+    <section class="panel playlist" data-panel-window="playlist">
+      <div class="panel-title drag-handle"><span>Playlist</span><div class="window-actions"><button data-max="playlist" aria-label="Maximise Playlist">□</button><button data-hide="playlist" aria-label="Close Playlist">×</button></div></div>
+      <div class="panel-tools"><button>Arrangement ▾</button><button>Snap: Line ▾</button><button>✥</button><button>↶</button><button>↷</button></div>
+      <div class="timeline"><span></span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span></div>
+      <div class="playlist-body">
+        <div class="track-labels">
+          <div class="track-head">Track 1 <span>⋮</span></div><div class="track-head">Track 2 <span>⋮</span></div><div class="track-head">Track 3 <span>⋮</span></div><div class="track-head">Track 4 <span>⋮</span></div><div class="track-head">Track 5 <span>⋮</span></div><div class="track-head">Track 6 <span>⋮</span></div>
+        </div>
+        <div class="arrangement-grid">
+          <div class="bar-lines"></div>
+          <div class="clip clip-red" style="--row:0;--start:0;--span:4">Pattern 1</div>
+          <div class="clip clip-blue" style="--row:1;--start:4;--span:4">Pattern 2</div>
+          <div class="clip clip-teal" style="--row:2;--start:0;--span:8">Automation</div>
+          <div class="clip clip-red" style="--row:3;--start:8;--span:4">Pattern 1</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel channel-rack" data-panel-window="channelRack">
+      <div class="panel-title drag-handle"><span>Channel rack</span><div class="window-actions"><button data-max="channelRack" aria-label="Maximise Channel rack">□</button><button data-hide="channelRack" aria-label="Close Channel rack">×</button></div></div>
+      <div class="panel-tools"><button>All ▾</button><button>＋ Add</button><button>⋯</button></div>
+      <div class="rack-grid">
+        <div class="rack-head"><span>Channel</span><span>Steps</span></div>
+        <div class="rack-row"><span class="channel-name">Kick</span><div class="steps" data-channel="kick"></div></div>
+        <div class="rack-row"><span class="channel-name">Clap</span><div class="steps" data-channel="clap"></div></div>
+        <div class="rack-row"><span class="channel-name">Hat</span><div class="steps" data-channel="hat"></div></div>
+        <div class="rack-row"><span class="channel-name">Snare</span><div class="steps" data-channel="snare"></div></div>
+      </div>
+      <div class="rack-note">Step buttons are a UI preview; project editing is not connected yet.</div>
+    </section>
+
+    <section class="panel piano-roll" data-panel-window="pianoRoll">
+      <div class="panel-title drag-handle"><span>Piano roll</span><div class="window-actions"><button data-max="pianoRoll" aria-label="Maximise Piano roll">□</button><button data-hide="pianoRoll" aria-label="Close Piano roll">×</button></div></div>
+      <div class="panel-tools"><button>Snap ▾</button><button>Scale ▾</button><button>Tools ▾</button></div>
+      <div class="piano-grid"><div class="keys"><span>C5</span><span>B4</span><span>A4</span><span>G4</span><span>F4</span><span>E4</span><span>D4</span><span>C4</span></div><div class="note-grid"></div></div>
+    </section>
+
+    <section class="panel mixer" data-panel-window="mixer">
+      <div class="panel-title drag-handle"><span>Mixer</span><div class="window-actions"><button data-max="mixer" aria-label="Maximise Mixer">□</button><button data-hide="mixer" aria-label="Close Mixer">×</button></div></div>
+      <div class="mixer-strips">
+        <div class="mixer-strip selected"><b>Master</b><div class="meter"><i></i></div><div class="fader"><i></i></div><small>0.0 dB</small></div>
+        <div class="mixer-strip"><b>Insert 1</b><div class="meter"><i></i></div><div class="fader"><i></i></div><small>0.0 dB</small></div>
+        <div class="mixer-strip"><b>Insert 2</b><div class="meter"><i></i></div><div class="fader"><i></i></div><small>0.0 dB</small></div>
+        <div class="mixer-strip"><b>Insert 3</b><div class="meter"><i></i></div><div class="fader"><i></i></div><small>0.0 dB</small></div>
+      </div>
+    </section>
+    <div class="empty-hint" id="empty-hint">Open a panel from the toolbar to begin.</div>
+  </main>
+  <footer class="statusbar"><span id="status">Ready · Web interface prototype</span><span>LYNX SHARE · browser port in progress</span></footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
