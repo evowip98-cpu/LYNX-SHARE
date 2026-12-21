@@ -76,13 +76,13 @@ for(const [channel,row] of channelRows.entries()){
  }
 }
 document.querySelectorAll(".mode-switch button").forEach(button=>button.addEventListener("click",()=>{
- if(button.dataset.mode==="song"){
-  document.querySelectorAll(".mode-switch button").forEach(b=>b.classList.toggle("active",b.dataset.mode==="pattern"));
-  announce("Song mode playback is not connected yet; Pattern mode is available");
-  return;
+ const mode=button.dataset.mode==="song"?"song":"pattern";
+ if(songModel && songModel.lynx_web_song_set_mode(mode==="song"?1:0)!==1){
+  announce("Could not change LYNX playback mode");return;
  }
  document.querySelectorAll(".mode-switch button").forEach(b=>b.classList.toggle("active",b===button));
- announce("Pattern mode selected · production scheduler ready when audio starts");
+ pianoAudioNode?.port.postMessage({type:"play-mode",mode});
+ announce(mode==="song"?"Song mode selected · Playlist clips use the production Song scheduler":"Pattern mode selected · production Pattern scheduler");
 }));
 document.querySelector("#tempo").addEventListener("change",event=>{
  const value=Number(event.target.value);
@@ -249,13 +249,14 @@ function renderPlaylist(){
    const targetTick=targetBar*3840;
    if(songModel.lynx_web_song_move_clip(i,targetTrack,targetTick)===1){
     renderPlaylist();
+    syncAudioSong();
     announce(`Pattern ${pattern+1} moved to track ${targetTrack+1}, bar ${targetBar+1}`);
    }else{renderPlaylist();announce("Could not move this Playlist clip");}
   };
   clip.addEventListener("pointerup",finishClipDrag);
   clip.addEventListener("pointercancel",()=>{clipDrag=null;renderPlaylist();});
   clip.addEventListener("dblclick",()=>{
-   if(songModel.lynx_web_song_remove_clip(i)===1){renderPlaylist();announce("Playlist clip removed from the production Song");}
+   if(songModel.lynx_web_song_remove_clip(i)===1){renderPlaylist();syncAudioSong();announce("Playlist clip removed from the production Song");}
   });
   grid.append(clip);
  }
@@ -268,7 +269,7 @@ document.querySelector("#add-pattern-clip")?.addEventListener("click",()=>{
   nextTick=Math.max(nextTick,Math.ceil(end/3840)*3840);
  }
  const result=songModel.lynx_web_song_add_pattern_clip(0,0,nextTick);
- if(result>0){renderPlaylist();announce(`Pattern 1 clip added to Playlist at bar ${nextTick/3840+1}`);}
+ if(result>0){renderPlaylist();syncAudioSong();announce(`Pattern 1 clip added to Playlist at bar ${nextTick/3840+1}`);}
  else announce("Could not add a pattern clip");
 });
 
@@ -293,6 +294,19 @@ function syncAudioSong(){
   });
  }
  pianoAudioNode.port.postMessage({type:"song-notes",notes});
+ const clips=[];
+ const clipCount=songModel.lynx_web_song_clip_count();
+ for(let i=0;i<clipCount;i++){
+  clips.push({
+   pattern:songModel.lynx_web_song_clip_value(i,0),
+   track:songModel.lynx_web_song_clip_value(i,1),
+   start:songModel.lynx_web_song_clip_value(i,2),
+   length:songModel.lynx_web_song_clip_value(i,3),
+   muted:songModel.lynx_web_song_clip_value(i,4)===1
+  });
+ }
+ pianoAudioNode.port.postMessage({type:"song-clips",clips});
+ pianoAudioNode.port.postMessage({type:"play-mode",mode:document.querySelector(".mode-switch button.active")?.dataset.mode==="song"?"song":"pattern"});
 }
 
 function ensurePianoAudio(){
@@ -356,7 +370,7 @@ async function loadProductionWorkspace(){
   const candidate=instance.exports;
   if(typeof candidate.lynx_web_workspace_init!=="function"||typeof candidate.lynx_web_workspace_toggle!=="function")throw new Error("The WebAssembly artifact is older than the browser workspace API");
   workspace=candidate;
-  const requiredSong=["lynx_web_song_init","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm","lynx_web_song_clip_count","lynx_web_song_clip_value","lynx_web_song_add_pattern_clip","lynx_web_song_move_clip","lynx_web_song_remove_clip","lynx_web_transport_clear_notes","lynx_web_transport_add_note","lynx_web_transport_prepare","lynx_web_transport_start","lynx_web_transport_stop","lynx_web_transport_playing","lynx_web_transport_render"];
+  const requiredSong=["lynx_web_song_init","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm","lynx_web_song_clip_count","lynx_web_song_clip_value","lynx_web_song_add_pattern_clip","lynx_web_song_move_clip","lynx_web_song_remove_clip","lynx_web_transport_clear_notes","lynx_web_transport_clear_clips","lynx_web_transport_add_clip","lynx_web_song_set_mode","lynx_web_transport_add_note","lynx_web_transport_prepare","lynx_web_transport_start","lynx_web_transport_stop","lynx_web_transport_playing","lynx_web_transport_render"];
   if(requiredSong.some(name=>typeof candidate[name]!=="function"))throw new Error("The WebAssembly artifact does not include the production Song editing API");
   if(candidate.lynx_web_song_init()!==1)throw new Error("Could not initialise production Song model");
   songModel=candidate;
