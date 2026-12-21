@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -31,4 +31,14 @@ if (schedulerPassed !== 1) {
 console.log(`Validated and executed ${path} (${bytes.byteLength} bytes)`);
 console.log(`LYNX Shape default preset endpoint: ${shapeLevel}`);
 console.log("LYNX Pattern scheduler: note-on and note-off offsets verified");
+
+const tickFrames = instance.exports.lynx_web_metronome_tick_frames();
+const tickPeak = instance.exports.lynx_web_metronome_tick_peak();
+if (tickFrames !== 657) {
+  throw new Error(`Unexpected LYNX metronome tick length: expected 657 frames, got ${tickFrames}`);
+}
+if (!(tickPeak > 0.99 && tickPeak < 1.01)) {
+  throw new Error(`Unexpected LYNX metronome tick peak: expected approximately 1.0, got ${tickPeak}`);
+}
+console.log(`LYNX metronome tick: ${tickFrames} frames, peak ${tickPeak}`);
 console.log("Exports:", exports.map((entry) => `${entry.kind} ${entry.name}`).join(", "));
