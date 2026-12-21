@@ -1,5 +1,8 @@
 name: WebAssembly core and browser portability checks
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: ['web-port/**']
@@ -25,6 +28,7 @@ concurrency:
 
 jobs:
   emscripten-core-probe:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[web-probe-artifact]')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -44,3 +48,15 @@ jobs:
         with:
           name: lynx-core-webassembly-probe
           path: web/wasm/lynx-core-probe.wasm
+      - name: Commit verified browser WebAssembly module
+        if: github.event_name == 'push'
+        run: |
+          git add web/wasm/lynx-core-probe.wasm
+          if git diff --cached --quiet; then
+            echo "Browser WebAssembly module is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Build verified browser WebAssembly probe [web-probe-artifact]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
