@@ -307,6 +307,121 @@ lynx::Pattern* browserPattern()
         return nullptr;
     return &song.patterns[static_cast<std::size_t>(song.currentPattern)];
 }
+
+struct BrowserTransport
+{
+    double sampleRate = 44100.0;
+    double tick = 0.0;
+    bool playing = false;
+    lynx::EventBuffer events;
+};
+BrowserTransport& browserTransport()
+{
+    static BrowserTransport transport;
+    return transport;
+}
+}
+
+extern "C" int lynx_web_transport_clear_notes()
+{
+    auto* pattern = browserPattern();
+    if (!pattern) return 0;
+    pattern->notes.edit().clear();
+    return 1;
+}
+extern "C" int lynx_web_transport_add_note(int channel, int key, int start, int length, float velocity)
+{
+    auto* pattern = browserPattern();
+    if (!pattern || channel < 0 || channel >= static_cast<int>(browserSong().channels.size()) ||
+        key < 0 || key > 127 || start < 0 || start >= lynx::ppq * 64 ||
+        length <= 0 || length > lynx::ppq * 64 || !std::isfinite(velocity))
+        return 0;
+    lynx::Note note;
+    note.channel = channel;
+    note.key = key;
+    note.start = start;
+    note.length = length;
+    note.velocity = std::clamp(velocity, 0.0f, 1.0f);
+    pattern->notes.edit().push_back(note);
+    pattern->sortNotes();
+    return 1;
+}
+extern "C" int lynx_web_transport_prepare(float sampleRate)
+{
+    if (!std::isfinite(sampleRate) || sampleRate < 8000.0 || sampleRate > 192000.0)
+        return 0;
+    auto& runtime = threeOscRealtime();
+    if (!runtime.instrument) runtime.instrument = lynx::makeThreeOscInstrument();
+    runtime.instrument->prepare(sampleRate);
+    browserTransport().sampleRate = sampleRate;
+    return 1;
+}
+extern "C" int lynx_web_transport_start()
+{
+    auto& runtime = threeOscRealtime();
+    if (!runtime.instrument || !browserPattern()) return 0;
+    runtime.instrument->allNotesOff();
+    auto& transport = browserTransport();
+    transport.events.clear();
+    transport.tick = 0.0;
+    transport.playing = true;
+    return 1;
+}
+extern "C" int lynx_web_transport_stop()
+{
+    auto& transport = browserTransport();
+    transport.playing = false;
+    transport.tick = 0.0;
+    if (threeOscRealtime().instrument) threeOscRealtime().instrument->transportStopped();
+    return 1;
+}
+extern "C" int lynx_web_transport_playing()
+{
+    return browserTransport().playing ? 1 : 0;
+}
+extern "C" int lynx_web_transport_render(int frames)
+{
+    auto& runtime = threeOscRealtime();
+    auto& transport = browserTransport();
+    auto* pattern = browserPattern();
+    if (!runtime.instrument || !pattern || frames <= 0 || frames > ThreeOscRealtimeRuntime::maxFrames)
+        return 0;
+    std::fill_n(runtime.left.begin(), frames, 0.0f);
+    std::fill_n(runtime.right.begin(), frames, 0.0f);
+    if (transport.playing)
+    {
+        const auto tps = lynx::ticksPerSample(browserSong().bpm, transport.sampleRate);
+        transport.events.clear();
+        lynx::schedulePatternLoop(*pattern, pattern->effectiveLength(browserSong().meter), transport.tick,
+                                  frames, tps, transport.events, browserSong().swing, &browserSong().channels);
+        transport.events.sortByOffset();
+        int cursor = 0;
+        for (const auto& event : transport.events)
+        {
+            const int offset = std::clamp(event.sampleOffset, cursor, frames);
+            if (offset > cursor)
+                runtime.instrument->render(runtime.left.data() + cursor, runtime.right.data() + cursor,
+                                           offset - cursor, 1.0f, 1.0f);
+            cursor = offset;
+            if (event.type == lynx::NoteEvent::Type::on)
+                runtime.instrument->noteOn(event.key, event.velocity);
+            else if (event.type == lynx::NoteEvent::Type::off)
+                runtime.instrument->noteOff(event.key);
+        }
+        if (cursor < frames)
+            runtime.instrument->render(runtime.left.data() + cursor, runtime.right.data() + cursor,
+                                       frames - cursor, 1.0f, 1.0f);
+        transport.tick += frames * tps;
+    }
+    else
+        runtime.instrument->render(runtime.left.data(), runtime.right.data(), frames, 1.0f, 1.0f);
+    for (int i = 0; i < frames; ++i)
+    {
+        runtime.stereo[static_cast<std::size_t>(2 * i)] = runtime.left[static_cast<std::size_t>(i)];
+        runtime.stereo[static_cast<std::size_t>(2 * i + 1)] = runtime.right[static_cast<std::size_t>(i)];
+    }
+    return 1;
+}
 }
 
 extern "C" int lynx_web_song_init()
