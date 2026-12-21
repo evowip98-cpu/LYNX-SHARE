@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LYNX SHARE · WebAudio probe</title>
+  <style>
+    :root { color-scheme: dark; font: 14px/1.5 system-ui, sans-serif; background: #17191d; color: #e8eaf0; }
+    body { max-width: 720px; margin: 8vh auto; padding: 24px; }
+    main { border: 1px solid #343943; border-radius: 12px; padding: 24px; background: #20232a; }
+    h1 { margin-top: 0; font-size: 1.35rem; }
+    p { color: #b6bdc9; }
+    button { border: 0; border-radius: 7px; padding: 12px 18px; color: #fff; background: #526bd8; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    #status { min-height: 1.5em; margin-top: 16px; }
+    code { color: #c5d0ff; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LYNX SHARE · WebAudio probe</h1>
+    <p>This test plays the original C++ LYNX metronome tick compiled to WebAssembly. It is an audio-engine integration test, not the finished LYNX SHARE web application.</p>
+    <button id="play" disabled>Loading WebAssembly…</button>
+    <p id="status" role="status">Waiting for <code>lynx-core-probe.wasm</code>.</p>
+  </main>
+  <script type="module">
+    const button = document.querySelector("#play");
+    const status = document.querySelector("#status");
+    let audioContext;
+    let worklet;
+    let wasm;
+
+    try {
+      const response = await fetch("./lynx-core-probe.wasm");
+      if (!response.ok) throw new Error("Could not load lynx-core-probe.wasm");
+      const bytes = await response.arrayBuffer();
+      const result = await WebAssembly.instantiate(bytes, {});
+      wasm = result.instance.exports;
+      if (wasm.lynx_web_metronome_tick_frames() !== 657) {
+        throw new Error("Unexpected LYNX metronome sample length");
+      }
+      button.disabled = false;
+      button.textContent = "Play LYNX metronome tick";
+      status.textContent = "Original C++ metronome loaded from WebAssembly.";
+    } catch (error) {
+      status.textContent = error.message + " — build the WebAssembly probe first and place its artifact beside this page.";
+    }
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        audioContext ??= new AudioContext();
+        await audioContext.resume();
+        if (!worklet) {
+          await audioContext.audioWorklet.addModule("./metronome-worklet.js");
+          worklet = new AudioWorkletNode(audioContext, "lynx-metronome-preview", {
+            numberOfInputs: 0,
+            numberOfOutputs: 1,
+            outputChannelCount: [2]
+          });
+          worklet.connect(audioContext.destination);
+        }
+
+        const sourceLength = wasm.lynx_web_metronome_tick_frames();
+        const source = new Float32Array(sourceLength);
+        for (let i = 0; i < sourceLength; i++) {
+          source[i] = wasm.lynx_web_metronome_tick_sample(i);
+        }
+
+        const ratio = 44100 / audioContext.sampleRate;
+        const outputLength = Math.max(1, Math.round(source.length / ratio));
+        const resampled = new Float32Array(outputLength);
+        for (let i = 0; i < outputLength; i++) {
+          const position = i * ratio;
+          const left = Math.min(Math.floor(position), source.length - 1);
+          const right = Math.min(left + 1, source.length - 1);
+          const fraction = position - left;
+          resampled[i] = source[left] + (source[right] - source[left]) * fraction;
+        }
+        worklet.port.postMessage(resampled, [resampled.buffer]);
+        status.textContent = "Playing the original LYNX metronome sample through AudioWorklet.";
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
