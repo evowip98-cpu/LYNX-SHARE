@@ -1,5 +1,7 @@
 #include "core/ThreeOsc.h"
+#if !defined(__EMSCRIPTEN__)
 #include "core/Utf8Path.h"
+#endif
 #include "core/FlVoiceSettings.h"
 #include "core/HostSlide.h"
 
@@ -9,8 +11,10 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#if !defined(__EMSCRIPTEN__)
 #include <fstream>
 #include <iterator>
+#endif
 #include <memory>
 
 #include "core/FlVoiceProcessor.h"
@@ -754,6 +758,7 @@ public:
 
 // ------------------------------------------------------------------------------------------------------- custom wave
 
+#if !defined(__EMSCRIPTEN__)
 std::vector<std::uint8_t> readFileBytes (std::string path)
 {
     std::ifstream in (upath::fromUtf8 (path), std::ios::binary);
@@ -766,6 +771,7 @@ std::vector<std::uint8_t> readFileBytes (std::string path)
         return {};
     return std::vector<std::uint8_t> ((std::istreambuf_iterator<char> (in)), std::istreambuf_iterator<char>());
 }
+#endif
 
 std::uint32_t le32 (const std::uint8_t* p) noexcept { return (std::uint32_t) p[0] | (std::uint32_t) p[1] << 8 | (std::uint32_t) p[2] << 16 | (std::uint32_t) p[3] << 24; }
 
@@ -959,6 +965,11 @@ bool threeOscSetParam (std::vector<std::uint8_t>& state, int index, int value)
 
 std::vector<float> threeOscCustomWave (const std::string& wavPath)
 {
+#if defined(__EMSCRIPTEN__)
+    // Browser builds receive decoded sample data through the web adapter; they must never open native paths.
+    (void) wavPath;
+    return {};
+#else
     const auto x = readWaveMono (readFileBytes (wavPath));
     if (x.empty())
         return {};
@@ -975,6 +986,7 @@ std::vector<float> threeOscCustomWave (const std::string& wavPath)
         w[i] = (float) ((1.0 - f) * x[i0] + f * x[i1]);
     }
     return w;
+#endif
 }
 
 namespace
