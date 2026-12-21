@@ -12,12 +12,13 @@ class LynxMetronomePreview extends AudioWorkletProcessor {
   process(_inputs, outputs) {
     const channels = outputs[0];
     const samples = this.samples;
-    for (let channel = 0; channel < channels.length; channel++) {
-      const output = channels[channel];
-      for (let i = 0; i < output.length; i++) {
-        output[i] = samples && this.position < samples.length ? samples[this.position] : 0;
-        if (channel === 0) this.position++;
+    const frameCount = channels[0]?.length ?? 0;
+    for (let frame = 0; frame < frameCount; frame++) {
+      const value = samples && this.position < samples.length ? samples[this.position] : 0;
+      for (let channel = 0; channel < channels.length; channel++) {
+        channels[channel][frame] = value;
       }
+      this.position++;
     }
     if (samples && this.position >= samples.length) this.samples = null;
     return true;
