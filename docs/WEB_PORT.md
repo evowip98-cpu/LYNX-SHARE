@@ -15,8 +15,9 @@ This is a port of the existing C++ project, not a visual-only imitation. The bro
 - Pattern-mode playback through the production `schedulePatternLoop` scheduler.
 - Song-mode playback through the production `scheduleSong` scheduler using Playlist pattern clips.
 - Persistent browser AudioWorklet host using the production C++ `lynx::Instrument` 3x Osc implementation.
+- Browser panel maximise/restore state now follows the production workspace model.
 
-GitHub Actions run [50860643682](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50860643682) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The generated WebAssembly artifact was uploaded by that run.
+GitHub Actions run [50861871827](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50861871827) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The workflow now commits the verified browser probe module into the web-port branch after a successful push build, and also uploads it as an Actions artifact.
 
 ## Current limitations
 
