@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -90,3 +90,31 @@ if (workspacePassed !== 1) {
   throw new Error(`LYNX workspace layout smoke test failed (returned ${workspacePassed})`);
 }
 console.log("LYNX workspace model: default panels, focus toggle, Browser docking and layout save/restore verified");
+
+if (instance.exports.lynx_web_three_osc_realtime_prepare(44100) !== 1) {
+  throw new Error("Could not prepare persistent LYNX 3x Osc runtime");
+}
+if (instance.exports.lynx_web_three_osc_realtime_note_on(69, 0.9) !== 1) {
+  throw new Error("Could not send 3x Osc note-on");
+}
+if (instance.exports.lynx_web_three_osc_realtime_render(128) !== 1) {
+  throw new Error("Could not render a 3x Osc audio block");
+}
+const realtimePointer = instance.exports.lynx_web_three_osc_realtime_buffer_ptr();
+if (!instance.exports.memory || realtimePointer === 0) {
+  throw new Error("Persistent 3x Osc audio buffer or exported memory is missing");
+}
+const realtimeSamples = new Float32Array(instance.exports.memory.buffer, realtimePointer, 256);
+let realtimePeak = 0;
+for (const sample of realtimeSamples) {
+  if (!Number.isFinite(sample)) throw new Error("Non-finite sample in persistent 3x Osc block");
+  realtimePeak = Math.max(realtimePeak, Math.abs(sample));
+}
+if (realtimePeak < 1e-5 || realtimePeak > 2.0) {
+  throw new Error(`Unexpected persistent 3x Osc block peak: ${realtimePeak}`);
+}
+if (instance.exports.lynx_web_three_osc_realtime_note_off(69) !== 1 ||
+    instance.exports.lynx_web_three_osc_realtime_render(128) !== 1) {
+  throw new Error("Could not release and render the persistent 3x Osc voice");
+}
+console.log(`LYNX persistent 3x Osc runtime: 128-frame block, peak ${realtimePeak}`);
