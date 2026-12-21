@@ -54,3 +54,13 @@ The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the vi
 - This remains a narrow audio integration proof of concept. It is not the complete song renderer, instrument rack, mixer, or LYNX SHARE web interface.
 
 Next: validate this probe, then investigate a minimal real instrument rendering entry point and its transitive dependencies before wiring any instrument into the browser worklet.
+
+
+## First built-in instrument probe (CI validation pending)
+
+- Added a WebAssembly probe that calls the production `lynx::threeosc::renderReference` implementation from `src/core/ThreeOsc.cpp`.
+- The probe constructs a minimal version-14 3x Osc state with the production default voice-processor snapshot, triggers one note, and renders 2,048 stereo frames.
+- Node-side checks verify the render length, non-silent finite peak, sample access, and bounds handling.
+- The Emscripten workflow now links `ThreeOsc.cpp` into the probe. Its compile/link/runtime result is not yet confirmed; see the branch's Actions runs before treating this as working.
+- This is an offline reference-renderer test, not yet a real-time instrument hosted by AudioWorklet. The browser worklet currently only previews the metronome test signal.
+
