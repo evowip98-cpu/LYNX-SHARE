@@ -5,10 +5,12 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expected = "lynx_web_default_shape_level";
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test"];
 
-if (!exports.some((entry) => entry.name === expected && entry.kind === "function")) {
-  throw new Error(`Missing expected WebAssembly function export: ${expected}`);
+for (const name of expectedExports) {
+  if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
+    throw new Error(`Missing expected WebAssembly function export: ${name}`);
+  }
 }
 
 if (imports.length !== 0) {
@@ -16,11 +18,17 @@ if (imports.length !== 0) {
 }
 
 const instance = await WebAssembly.instantiate(module);
-const actual = instance.exports[expected]();
-if (Math.abs(actual - 1.0) > 1e-6) {
-  throw new Error(`Unexpected default Shape preset endpoint: expected 1.0, got ${actual}`);
+const shapeLevel = instance.exports.lynx_web_default_shape_level();
+if (Math.abs(shapeLevel - 1.0) > 1e-6) {
+  throw new Error(`Unexpected default Shape preset endpoint: expected 1.0, got ${shapeLevel}`);
+}
+
+const schedulerPassed = instance.exports.lynx_web_scheduler_smoke_test();
+if (schedulerPassed !== 1) {
+  throw new Error(`LYNX pattern scheduler smoke test failed (returned ${schedulerPassed})`);
 }
 
 console.log(`Validated and executed ${path} (${bytes.byteLength} bytes)`);
-console.log(`LYNX Shape default preset endpoint: ${actual}`);
+console.log(`LYNX Shape default preset endpoint: ${shapeLevel}`);
+console.log("LYNX Pattern scheduler: note-on and note-off offsets verified");
 console.log("Exports:", exports.map((entry) => `${entry.kind} ${entry.name}`).join(", "));
