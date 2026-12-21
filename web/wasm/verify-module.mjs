@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -122,3 +122,41 @@ if (instance.exports.lynx_web_three_osc_realtime_note_off(69) !== 1 ||
   throw new Error("Could not release and render the persistent 3x Osc voice");
 }
 console.log(`LYNX persistent 3x Osc runtime: 128-frame block, peak ${realtimePeak}`);
+
+if (instance.exports.lynx_web_workspace_init(1280, 800) !== 1) {
+  throw new Error("Could not initialise production workspace layout API");
+}
+const expectedWorkspaceRects = [
+  [0, 0, 220, 800], // docked Browser
+  [220, 0, 1060, 800], // Playlist
+  [456, 40, 720, 440], // Channel Rack
+  [240, 32, 1024, 464], // Piano Roll (hidden initially)
+  [228, 418, 1044, 382] // Mixer (hidden initially)
+];
+for (let panel = 0; panel < 5; panel++) {
+  const actual = [
+    instance.exports.lynx_web_workspace_x(panel),
+    instance.exports.lynx_web_workspace_y(panel),
+    instance.exports.lynx_web_workspace_w(panel),
+    instance.exports.lynx_web_workspace_h(panel)
+  ];
+  if (actual.some((value, i) => value !== expectedWorkspaceRects[panel][i])) {
+    throw new Error(`Unexpected production workspace rect for panel ${panel}: ${actual.join(",")}`);
+  }
+}
+if (instance.exports.lynx_web_workspace_visible(2) !== 1 ||
+    instance.exports.lynx_web_workspace_toggle(2) !== 0 ||
+    instance.exports.lynx_web_workspace_visible(2) !== 0 ||
+    instance.exports.lynx_web_workspace_toggle(2) !== 1) {
+  throw new Error("Production workspace toggle API did not preserve focused-panel behavior");
+}
+if (instance.exports.lynx_web_workspace_stack_size() !== 5 ||
+    instance.exports.lynx_web_workspace_stack_panel(0) !== 4) {
+  throw new Error("Production workspace stacking order is incorrect");
+}
+if (instance.exports.lynx_web_workspace_resize(1440, 900) !== 1 ||
+    instance.exports.lynx_web_workspace_w(0) !== 244 ||
+    instance.exports.lynx_web_workspace_h(0) !== 900) {
+  throw new Error("Production workspace resize did not update docked Browser bounds");
+}
+console.log("LYNX workspace browser API: initial geometry, focused toggles, stacking and resize verified");
