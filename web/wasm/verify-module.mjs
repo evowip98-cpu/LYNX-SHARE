@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr", "lynx_web_song_init", "lynx_web_song_set_bpm", "lynx_web_song_bpm", "lynx_web_song_channel_count", "lynx_web_song_toggle_step", "lynx_web_song_has_step", "lynx_web_song_note_count", "lynx_web_song_note_value", "lynx_web_song_toggle_note", "lynx_web_song_clip_count", "lynx_web_song_clip_value", "lynx_web_song_add_pattern_clip", "lynx_web_song_move_clip", "lynx_web_song_remove_clip", "lynx_web_transport_clear_notes", "lynx_web_transport_clear_clips", "lynx_web_transport_add_clip", "lynx_web_song_set_mode", "lynx_web_transport_add_note", "lynx_web_transport_prepare", "lynx_web_transport_start", "lynx_web_transport_stop", "lynx_web_transport_playing", "lynx_web_transport_channel_instrument_count", "lynx_web_transport_render"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr", "lynx_web_song_init", "lynx_web_song_set_bpm", "lynx_web_song_bpm", "lynx_web_song_channel_count", "lynx_web_song_mixer_count", "lynx_web_song_mixer_value", "lynx_web_song_set_mixer_value", "lynx_web_song_toggle_step", "lynx_web_song_has_step", "lynx_web_song_note_count", "lynx_web_song_note_value", "lynx_web_song_toggle_note", "lynx_web_song_clip_count", "lynx_web_song_clip_value", "lynx_web_song_add_pattern_clip", "lynx_web_song_move_clip", "lynx_web_song_remove_clip", "lynx_web_transport_clear_notes", "lynx_web_transport_clear_clips", "lynx_web_transport_add_clip", "lynx_web_song_set_mode", "lynx_web_transport_add_note", "lynx_web_transport_prepare", "lynx_web_transport_start", "lynx_web_transport_stop", "lynx_web_transport_playing", "lynx_web_transport_channel_instrument_count", "lynx_web_transport_render"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -182,6 +182,24 @@ if (instance.exports.lynx_web_song_init() !== 1 ||
     instance.exports.lynx_web_song_note_count() !== 0 ||
     instance.exports.lynx_web_song_bpm() !== 120) {
   throw new Error("Production Song model did not initialise");
+}
+if (instance.exports.lynx_web_song_mixer_count() !== 5 ||
+    instance.exports.lynx_web_song_mixer_value(0, 0) !== 1 ||
+    instance.exports.lynx_web_song_set_mixer_value(1, 0, 0.5) !== 1 ||
+    Math.abs(instance.exports.lynx_web_song_mixer_value(1, 0) - 0.5) > 1e-6 ||
+    instance.exports.lynx_web_song_set_mixer_value(1, 1, -0.25) !== 1 ||
+    Math.abs(instance.exports.lynx_web_song_mixer_value(1, 1) + 0.25) > 1e-6 ||
+    instance.exports.lynx_web_song_set_mixer_value(1, 2, 1) !== 1 ||
+    instance.exports.lynx_web_song_mixer_value(1, 2) !== 1 ||
+    instance.exports.lynx_web_song_set_mixer_value(1, 3, 1) !== 1 ||
+    instance.exports.lynx_web_song_mixer_value(1, 3) !== 1 ||
+    instance.exports.lynx_web_song_set_mixer_value(1, 0, 9) !== 0) {
+  throw new Error("Production Song mixer state did not round-trip or validate");
+}
+for (const [field, value] of [[0, 1], [1, 0], [2, 0], [3, 0]]) {
+  if (instance.exports.lynx_web_song_set_mixer_value(1, field, value) !== 1) {
+    throw new Error("Could not reset production mixer test state");
+  }
 }
 if (instance.exports.lynx_web_song_toggle_step(0, 0) !== 1 ||
     instance.exports.lynx_web_song_has_step(0, 0) !== 1 ||

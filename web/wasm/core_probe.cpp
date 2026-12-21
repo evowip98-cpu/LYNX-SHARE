@@ -234,6 +234,8 @@ struct ThreeOscRealtimeRuntime
     std::array<std::unique_ptr<lynx::Instrument>, maxChannels> instruments {};
     std::array<float, maxFrames> left {};
     std::array<float, maxFrames> right {};
+    std::array<std::array<float, maxFrames>, maxChannels> channelLeft {};
+    std::array<std::array<float, maxFrames>, maxChannels> channelRight {};
     std::array<float, maxFrames * 2> stereo {};
 };
 ThreeOscRealtimeRuntime& threeOscRealtime()
@@ -253,8 +255,43 @@ bool prepareThreeOscChannels(ThreeOscRealtimeRuntime& runtime, double sampleRate
 }
 void renderThreeOscChannels(ThreeOscRealtimeRuntime& runtime, float* left, float* right, int frames)
 {
-    for (auto& instrument : runtime.instruments)
-        if (instrument) instrument->render(left, right, frames, 1.0f, 1.0f);
+    std::fill_n(left, frames, 0.0f);
+    std::fill_n(right, frames, 0.0f);
+    auto& song = browserSong();
+    bool anySolo = false;
+    for (std::size_t i = 1; i < song.mixer.size(); ++i)
+        anySolo = anySolo || song.mixer[i].solo;
+    const auto* master = song.mixer.empty() ? nullptr : &song.mixer[0];
+    if (master && master->muted) return;
+    const float masterGain = master ? master->volume / lynx::unityFader : 1.0f;
+    const float masterPan = master ? master->pan : 0.0f;
+    for (std::size_t i = 0; i < runtime.instruments.size() && i < song.channels.size(); ++i)
+    {
+        auto& instrument = runtime.instruments[i];
+        if (!instrument) continue;
+        const auto& channel = song.channels[i];
+        if (channel.muted) continue;
+        const int mixerIndex = channel.mixerTrack;
+        const bool hasInsert = mixerIndex > 0 && mixerIndex < static_cast<int>(song.mixer.size());
+        const auto* insert = hasInsert ? &song.mixer[static_cast<std::size_t>(mixerIndex)] : nullptr;
+        if (insert && insert->muted) continue;
+        if (anySolo && (!insert || !insert->solo)) continue;
+        auto* channelL = runtime.channelLeft[i].data();
+        auto* channelR = runtime.channelRight[i].data();
+        std::fill_n(channelL, frames, 0.0f);
+        std::fill_n(channelR, frames, 0.0f);
+        instrument->render(channelL, channelR, frames, 1.0f, 1.0f);
+        const float insertGain = insert ? insert->volume / lynx::unityFader : 1.0f;
+        const float gain = std::clamp(channel.volume, 0.0f, 1.0f) * insertGain * masterGain;
+        const float pan = std::clamp(channel.pan + (insert ? insert->pan : 0.0f) + masterPan, -1.0f, 1.0f);
+        const float leftPan = pan > 0.0f ? 1.0f - pan : 1.0f;
+        const float rightPan = pan < 0.0f ? 1.0f + pan : 1.0f;
+        for (int frame = 0; frame < frames; ++frame)
+        {
+            left[frame] += channelL[frame] * gain * leftPan;
+            right[frame] += channelR[frame] * gain * rightPan;
+        }
+    }
 }
 }
 
@@ -479,13 +516,21 @@ extern "C" int lynx_web_song_init()
     auto& song = browserSong();
     song = lynx::Song {};
     song.bpm = 120.0;
+    song.mixer.clear();
+    lynx::MixerTrack master;
+    master.name = "Master";
+    song.mixer.push_back(std::move(master));
     constexpr const char* names[] = { "Kick", "Clap", "Hat", "Snare" };
-    for (const auto* name : names)
+    for (int index = 0; index < 4; ++index)
     {
         lynx::ChannelDef channel;
-        channel.name = name;
+        channel.name = names[index];
         channel.instrument = lynx::InstrumentKind::threeosc;
+        channel.mixerTrack = index + 1;
         song.channels.push_back(std::move(channel));
+        lynx::MixerTrack insert;
+        insert.name = std::string("Insert ") + std::to_string(index + 1);
+        song.mixer.push_back(std::move(insert));
     }
     lynx::Pattern pattern;
     pattern.name = "Pattern 1";
@@ -507,6 +552,50 @@ extern "C" double lynx_web_song_bpm()
 extern "C" int lynx_web_song_channel_count()
 {
     return static_cast<int>(browserSong().channels.size());
+}
+extern "C" int lynx_web_song_mixer_count()
+{
+    return static_cast<int>(browserSong().mixer.size());
+}
+extern "C" double lynx_web_song_mixer_value(int index, int field)
+{
+    const auto& mixer = browserSong().mixer;
+    if (index < 0 || index >= static_cast<int>(mixer.size())) return 0.0;
+    const auto& track = mixer[static_cast<std::size_t>(index)];
+    switch (field)
+    {
+        case 0: return track.volume / lynx::unityFader;
+        case 1: return track.pan;
+        case 2: return track.muted ? 1.0 : 0.0;
+        case 3: return track.solo ? 1.0 : 0.0;
+        default: return 0.0;
+    }
+}
+extern "C" int lynx_web_song_set_mixer_value(int index, int field, double value)
+{
+    auto& mixer = browserSong().mixer;
+    if (index < 0 || index >= static_cast<int>(mixer.size()) || !std::isfinite(value)) return 0;
+    auto& track = mixer[static_cast<std::size_t>(index)];
+    switch (field)
+    {
+        case 0:
+            if (value < 0.0 || value > 2.0) return 0;
+            track.volume = static_cast<float>(value) * lynx::unityFader;
+            return 1;
+        case 1:
+            if (value < -1.0 || value > 1.0) return 0;
+            track.pan = static_cast<float>(value);
+            return 1;
+        case 2:
+            if (value != 0.0 && value != 1.0) return 0;
+            track.muted = value == 1.0;
+            return 1;
+        case 3:
+            if (index == 0 || (value != 0.0 && value != 1.0)) return 0;
+            track.solo = value == 1.0;
+            return 1;
+        default: return 0;
+    }
 }
 extern "C" int lynx_web_song_toggle_step(int channel, int step)
 {
