@@ -62,3 +62,12 @@ extern "C" float lynx_web_metronome_tick_peak()
         peak = std::max(peak, std::abs(value));
     return peak;
 }
+
+
+extern "C" float lynx_web_metronome_tick_sample(int index)
+{
+    static const auto sample = lynx::metronome::fallbackSound(1, 44100.0);
+    if (index < 0 || index >= sample.frames())
+        return 0.0f;
+    return sample.left[static_cast<std::size_t>(index)];
+}
