@@ -3,6 +3,7 @@ const panels=new Map(panelNames.map(name=>[name,document.querySelector(`[data-pa
 const buttons=[...document.querySelectorAll("[data-panel]")];
 const status=document.querySelector("#status");
 const desktop=document.querySelector("#desktop");
+const channelRows=[...document.querySelectorAll(".steps")];
 const defaults={playlist:true,channelRack:true,pianoRoll:false,mixer:false,browser:true};
 let state={...defaults};
 let workspace=null;
@@ -63,6 +64,7 @@ for(const [channel,row] of channelRows.entries()){
    if(songModel){
     songModel.lynx_web_song_toggle_step(channel,i);
     renderRack();
+    syncAudioSong();
     announce(`${row.dataset.channel} · step ${i+1} updated in the LYNX Song model`);
    }else{
     const on=step.classList.toggle("on");
@@ -74,17 +76,35 @@ for(const [channel,row] of channelRows.entries()){
  }
 }
 document.querySelectorAll(".mode-switch button").forEach(button=>button.addEventListener("click",()=>{
+ if(button.dataset.mode==="song"){
+  document.querySelectorAll(".mode-switch button").forEach(b=>b.classList.toggle("active",b.dataset.mode==="pattern"));
+  announce("Song mode playback is not connected yet; Pattern mode is available");
+  return;
+ }
  document.querySelectorAll(".mode-switch button").forEach(b=>b.classList.toggle("active",b===button));
- announce(`${button.dataset.mode==="pattern"?"Pattern":"Song"} mode selected · transport engine not connected`);
+ announce("Pattern mode selected · production scheduler ready when audio starts");
 }));
 document.querySelector("#tempo").addEventListener("change",event=>{
  const value=Number(event.target.value);
  if(!Number.isFinite(value)||value<20||value>300){event.target.value=songModel?songModel.lynx_web_song_bpm():120;announce("Tempo must be between 20 and 300 BPM");}
- else if(songModel && songModel.lynx_web_song_set_bpm(value)===1)announce(`Song tempo set to ${value} BPM`);
+ else if(songModel && songModel.lynx_web_song_set_bpm(value)===1){pianoAudioNode?.port.postMessage({type:"tempo",bpm:value});announce(`Song tempo set to ${value} BPM`);}
  else announce(`Tempo display set to ${value} BPM · connect Song model to store it`);
 });
-document.querySelector("#play").addEventListener("click",()=>announce("Transport UI preview · full song playback is not connected"));
-document.querySelector("#stop").addEventListener("click",()=>announce("Stop requested · full song playback is not connected"));
+document.querySelector("#play").addEventListener("click",async()=>{
+ if(!songModel){announce("Load the production Song model before starting playback");return;}
+ try{
+  const node=await ensurePianoAudio();
+  syncAudioSong();
+  node.port.postMessage({type:"tempo",bpm:songModel.lynx_web_song_bpm()});
+  node.port.postMessage({type:"transport-start"});
+  announce("Pattern playback started · production LYNX scheduler and 3x Osc");
+ }catch(_error){}
+});
+document.querySelector("#stop").addEventListener("click",()=>{
+ pianoAudioNode?.port.postMessage({type:"transport-stop"});
+ pianoAudioNode?.port.postMessage({type:"all-notes-off"});
+ announce("Pattern playback stopped");
+});
 document.querySelector("#record").addEventListener("click",()=>announce("Recording UI preview · recording is not connected"));
 document.querySelectorAll(".menus button").forEach(button=>button.addEventListener("click",()=>announce(`${button.textContent} menu is not implemented in the web port yet`)));
 const shortcuts={F5:"playlist",F6:"channelRack",F7:"pianoRoll",F9:"mixer"};
@@ -126,7 +146,6 @@ render();
 
 // The Channel Rack and Piano Roll edit the real production Song/Pattern model when WASM is available.
 let songModel=null;
-const channelRows=[...document.querySelectorAll(".steps")];
 function renderRack(){
  for(const row of channelRows){
   const channel=Number(row.dataset.channelIndex);
@@ -167,6 +186,7 @@ function renderPianoNotes(){
     const wasOn=songModel.lynx_web_song_note_count()>=0 && [...Array(songModel.lynx_web_song_note_count()).keys()].some(i=>songModel.lynx_web_song_note_value(i,4)===0 && songModel.lynx_web_song_note_value(i,2)===pitches[row] && songModel.lynx_web_song_note_value(i,0)===col*240);
     if(songModel.lynx_web_song_toggle_note(0,pitches[row],col*240,240)!==1){announce("Could not edit this note");return;}
     renderPianoNotes();
+    syncAudioSong();
     announce(`Pattern 1 · ${wasOn?"note removed":"note added"}`);
    });
    grid.append(cell);
@@ -258,6 +278,23 @@ let pianoAudioNode=null;
 let pianoAudioPromise=null;
 const heldPianoNotes=new Map();
 
+function syncAudioSong(){
+ if(!songModel||!pianoAudioNode)return;
+ const notes=[];
+ const count=songModel.lynx_web_song_note_count();
+ for(let i=0;i<count;i++){
+  if(songModel.lynx_web_song_note_value(i,5)===1)continue;
+  notes.push({
+   start:songModel.lynx_web_song_note_value(i,0),
+   length:songModel.lynx_web_song_note_value(i,1),
+   key:songModel.lynx_web_song_note_value(i,2),
+   velocity:songModel.lynx_web_song_note_value(i,3),
+   channel:songModel.lynx_web_song_note_value(i,4)
+  });
+ }
+ pianoAudioNode.port.postMessage({type:"song-notes",notes});
+}
+
 function ensurePianoAudio(){
  if(pianoAudioPromise)return pianoAudioPromise;
  pianoAudioPromise=(async()=>{
@@ -269,7 +306,7 @@ function ensurePianoAudio(){
    processorOptions:{wasmUrl:new URL("./wasm/lynx-core-probe.wasm",import.meta.url).href}
   });
   pianoAudioNode.port.onmessage=({data})=>{
-   if(data.type==="ready")announce("Piano roll · original LYNX 3x Osc instrument ready");
+   if(data.type==="ready"){syncAudioSong();announce("Audio ready · production LYNX Pattern scheduler and 3x Osc");}
    else if(data.type==="error")announce("Instrument audio error: "+data.message);
   };
   pianoAudioNode.connect(pianoAudioContext.destination);
