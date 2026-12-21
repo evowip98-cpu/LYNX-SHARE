@@ -105,12 +105,16 @@ async function loadProductionWorkspace(){
   const response=await fetch("./wasm/lynx-core-probe.wasm");
   if(!response.ok)throw new Error("WebAssembly test module not found");
   const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{wasi_snapshot_preview1:{fd_close:()=>0}});
-  workspace=instance.exports;
+  const candidate=instance.exports;
+  if(typeof candidate.lynx_web_workspace_init!=="function"||typeof candidate.lynx_web_workspace_toggle!=="function")throw new Error("The WebAssembly artifact is older than the browser workspace API");
+  workspace=candidate;
   if(workspace.lynx_web_workspace_init(desktop.clientWidth,desktop.clientHeight)!==1)throw new Error("Workspace dimensions are not supported");
   render();
   announce("Production LYNX workspace layout loaded from WebAssembly");
  }catch(error){
-  announce("Using fallback layout · build and place the WebAssembly test artifact to load the production layout model");
+  workspace=null;
+  render();
+  announce("Using fallback layout · build and place the latest WebAssembly test artifact to load the production layout model");
  }
 }
 window.addEventListener("resize",()=>{
