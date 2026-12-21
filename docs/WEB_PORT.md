@@ -27,7 +27,7 @@ The desktop project documents these layers:
 - [x] Create an isolated working branch.
 - [x] Record the porting architecture and browser compatibility boundaries.
 - [x] Audit the root CMake targets for WebAssembly support (no Emscripten target exists; the desktop GUI is JUCE-based).
-- [ ] Identify and isolate desktop-only APIs in the core build.
+- [x] Map the primary UI workflows to their native source files and define browser parity criteria.\n- [ ] Identify and isolate desktop-only APIs in the core build.
 - [ ] Add a minimal WebAssembly build target for the reusable core.
 - [ ] Add an AudioWorklet backend and verify scheduling/timing.
 - [ ] Port UI modes and feature panels incrementally.
@@ -36,4 +36,4 @@ The desktop project documents these layers:
 
 ## Current status
 
-Architecture and first build-system audit only. The root build has no Emscripten target; `lynx_core` is JUCE-free but very large and still needs a source-level platform-dependency map. The desktop app is a JUCE GUI target with native audio/plugin integrations. No browser build or feature parity is claimed yet. Next: compile a real Emscripten probe against Song and Scheduler, then resolve only the transitive build failures it exposes. The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`. Keep the desktop build working throughout.
+Architecture and first build-system audit only. The root build has no Emscripten target; `lynx_core` is JUCE-free but very large and still needs a source-level platform-dependency map. The desktop app is a JUCE GUI target with native audio/plugin integrations. No browser build or feature parity is claimed yet. Next: compile a real Emscripten probe against Song and Scheduler, then resolve only the transitive build failures it exposes. The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`. The first real-core WebAssembly probe is running in GitHub Actions. Keep the desktop build working throughout.
