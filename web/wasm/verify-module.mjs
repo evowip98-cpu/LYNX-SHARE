@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -84,3 +84,9 @@ if (instance.exports.lynx_web_three_osc_live_sample(-1) !== 0) {
   throw new Error("Live 3x Osc sample bounds check failed");
 }
 console.log(`LYNX real-time Instrument interface: ${liveFrames} frames, peak ${livePeak}`);
+
+const workspacePassed = instance.exports.lynx_web_workspace_layout_smoke_test();
+if (workspacePassed !== 1) {
+  throw new Error(`LYNX workspace layout smoke test failed (returned ${workspacePassed})`);
+}
+console.log("LYNX workspace model: default panels, focus toggle, Browser docking and layout save/restore verified");
