@@ -26,7 +26,7 @@ The desktop project documents these layers:
 
 - [x] Create an isolated working branch.
 - [x] Record the porting architecture and browser compatibility boundaries.
-- [ ] Audit CMake targets and JUCE modules for WebAssembly support.
+- [x] Audit the root CMake targets for WebAssembly support (no Emscripten target exists; the desktop GUI is JUCE-based).
 - [ ] Identify and isolate desktop-only APIs in the core build.
 - [ ] Add a minimal WebAssembly build target for the reusable core.
 - [ ] Add an AudioWorklet backend and verify scheduling/timing.
@@ -36,4 +36,4 @@ The desktop project documents these layers:
 
 ## Current status
 
-Scaffolding only. No browser build or feature parity is claimed yet. The next implementation step is the CMake/platform-dependency audit, followed by a minimal compile target. Keep the desktop build working throughout.
+Architecture and first build-system audit only. The root build has no Emscripten target; `lynx_core` is JUCE-free but very large and still needs a source-level platform-dependency map. The desktop app is a JUCE GUI target with native audio/plugin integrations. No browser build or feature parity is claimed yet. Next: isolate a minimal portable core subset and prove it builds before expanding. Keep the desktop build working throughout.
