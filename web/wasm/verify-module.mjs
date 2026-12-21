@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr", "lynx_web_song_init", "lynx_web_song_set_bpm", "lynx_web_song_bpm", "lynx_web_song_channel_count", "lynx_web_song_toggle_step", "lynx_web_song_has_step", "lynx_web_song_note_count", "lynx_web_song_note_value", "lynx_web_song_toggle_note"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr", "lynx_web_song_init", "lynx_web_song_set_bpm", "lynx_web_song_bpm", "lynx_web_song_channel_count", "lynx_web_song_toggle_step", "lynx_web_song_has_step", "lynx_web_song_note_count", "lynx_web_song_note_value", "lynx_web_song_toggle_note", "lynx_web_song_clip_count", "lynx_web_song_clip_value", "lynx_web_song_add_pattern_clip", "lynx_web_song_move_clip", "lynx_web_song_remove_clip"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -202,6 +202,23 @@ if (instance.exports.lynx_web_song_set_bpm(140) !== 1 ||
     instance.exports.lynx_web_song_bpm() !== 140 ||
     instance.exports.lynx_web_song_set_bpm(999) !== 0) {
   throw new Error("Production Song tempo validation failed");
+}
+
+if (instance.exports.lynx_web_song_clip_count() !== 0 ||
+    instance.exports.lynx_web_song_add_pattern_clip(0, 2, 960) !== 1 ||
+    instance.exports.lynx_web_song_clip_count() !== 1 ||
+    instance.exports.lynx_web_song_clip_value(0, 0) !== 0 ||
+    instance.exports.lynx_web_song_clip_value(0, 1) !== 2 ||
+    instance.exports.lynx_web_song_clip_value(0, 2) !== 960 ||
+    instance.exports.lynx_web_song_clip_value(0, 3) !== 3840) {
+  throw new Error("Production Playlist pattern clip creation/readback failed");
+}
+if (instance.exports.lynx_web_song_move_clip(0, 3, 1920) !== 1 ||
+    instance.exports.lynx_web_song_clip_value(0, 1) !== 3 ||
+    instance.exports.lynx_web_song_clip_value(0, 2) !== 1920 ||
+    instance.exports.lynx_web_song_remove_clip(0) !== 1 ||
+    instance.exports.lynx_web_song_clip_count() !== 0) {
+  throw new Error("Production Playlist clip move/remove failed");
 }
 console.log("LYNX production Song model: channel rack steps, piano-roll notes and tempo verified");
 console.log("LYNX workspace browser API: geometry, focus, docking, resize, move, snap, maximise and restore verified");
