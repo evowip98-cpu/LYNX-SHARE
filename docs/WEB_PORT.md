@@ -27,8 +27,12 @@ The desktop project documents these layers:
 - [x] Create an isolated working branch.
 - [x] Record the porting architecture and browser compatibility boundaries.
 - [x] Audit the root CMake targets for WebAssembly support (no Emscripten target exists; the desktop GUI is JUCE-based).
-- [x] Map the primary UI workflows to their native source files and define browser parity criteria.\n- [ ] Identify and isolate desktop-only APIs in the core build.
-- [ ] Add a minimal WebAssembly build target for the reusable core.
+- [x] Map the primary UI workflows to their native source files and define browser parity criteria.
+- [x] Compile and link a narrow real-core WebAssembly probe for the MIDI generator model.
+- [x] Add a CI check that validates the generated module and executes its exported function.
+- [ ] Compile and exercise the real Song and Scheduler behavior in WebAssembly.
+- [ ] Identify and isolate desktop-only APIs in the core build.
+- [ ] Add a WebAssembly build target for reusable audio-processing core code.
 - [ ] Add an AudioWorklet backend and verify scheduling/timing.
 - [ ] Port UI modes and feature panels incrementally.
 - [ ] Add project/sample import and export tests.
@@ -36,4 +40,6 @@ The desktop project documents these layers:
 
 ## Current status
 
-Architecture and first build-system audit only. The root build has no Emscripten target; `lynx_core` is JUCE-free but very large and still needs a source-level platform-dependency map. The desktop app is a JUCE GUI target with native audio/plugin integrations. No browser build or feature parity is claimed yet. Next: compile a real Emscripten probe against Song and Scheduler, then resolve only the transitive build failures it exposes. The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`. The first real-core WebAssembly probe is running in GitHub Actions. Keep the desktop build working throughout.
+A narrow WebAssembly module built from the real `src/core/MidiGenerate.cpp` implementation has compiled and linked successfully in GitHub Actions. The CI validation script now checks the expected export, instantiates the module, calls the exported function and checks the default Shape preset endpoint. This is a focused proof for that MIDI generator path only; it is not the Song renderer, audio engine or full application.
+
+The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`. The next technical step is to test actual Song/Scheduler behavior and map the boundary to a browser audio renderer. Keep the desktop build working throughout.
