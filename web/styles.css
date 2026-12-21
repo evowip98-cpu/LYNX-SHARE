@@ -2,3 +2,5 @@
 .toolbar-link{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid var(--border);border-radius:4px;background:var(--bg2);color:var(--text);font-size:11px;text-decoration:none;white-space:nowrap}.toolbar-link:hover{border-color:var(--red);background:var(--red-dark)}
 
 .clip{border:0;text-align:left;cursor:pointer;font:inherit}.clip:focus-visible{outline:2px solid white;outline-offset:1px}
+
+.clip{touch-action:none;cursor:grab;user-select:none}.clip.dragging{cursor:grabbing;opacity:.82;filter:brightness(1.15)}
