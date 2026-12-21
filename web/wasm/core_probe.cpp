@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 static_assert(lynx::ppq == 960);
 static_assert(lynx::ticksPerStep == 240);
