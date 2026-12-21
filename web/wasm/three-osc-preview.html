@@ -33,7 +33,7 @@
     try {
       const response = await fetch("./lynx-core-probe.wasm");
       if (!response.ok) throw new Error("Could not load lynx-core-probe.wasm");
-      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
+      const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), { wasi_snapshot_preview1: { fd_close: () => 0 } });
       wasm = instance.exports;
       if (wasm.lynx_web_three_osc_live_frames() !== 2048) {
         throw new Error("Unexpected 3x Osc render length");
