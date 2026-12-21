@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample", "lynx_web_workspace_layout_smoke_test", "lynx_web_workspace_init", "lynx_web_workspace_toggle", "lynx_web_workspace_hide", "lynx_web_workspace_visible", "lynx_web_workspace_x", "lynx_web_workspace_y", "lynx_web_workspace_w", "lynx_web_workspace_h", "lynx_web_workspace_resize", "lynx_web_workspace_stack_size", "lynx_web_workspace_stack_panel", "lynx_web_workspace_maximised", "lynx_web_workspace_toggle_maximised", "lynx_web_workspace_move", "lynx_web_three_osc_realtime_prepare", "lynx_web_three_osc_realtime_note_on", "lynx_web_three_osc_realtime_note_off", "lynx_web_three_osc_realtime_render", "lynx_web_three_osc_realtime_buffer_ptr"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -159,4 +159,22 @@ if (instance.exports.lynx_web_workspace_resize(1440, 900) !== 1 ||
     instance.exports.lynx_web_workspace_h(4) !== 900) {
   throw new Error("Production workspace resize did not update docked Browser bounds");
 }
-console.log("LYNX workspace browser API: initial geometry, focused toggles, stacking and resize verified");
+if (instance.exports.lynx_web_workspace_move(1, 350, 200) !== 1 ||
+    instance.exports.lynx_web_workspace_x(1) !== 350 ||
+    instance.exports.lynx_web_workspace_y(1) !== 200) {
+  throw new Error("Production workspace move API did not update Channel Rack bounds");
+}
+if (instance.exports.lynx_web_workspace_toggle_maximised(1) !== 1 ||
+    instance.exports.lynx_web_workspace_maximised(1) !== 1 ||
+    instance.exports.lynx_web_workspace_x(1) !== 0 ||
+    instance.exports.lynx_web_workspace_y(1) !== 0 ||
+    instance.exports.lynx_web_workspace_w(1) !== 1440 ||
+    instance.exports.lynx_web_workspace_h(1) !== 900) {
+  throw new Error("Production workspace maximise API did not fill the desktop");
+}
+if (instance.exports.lynx_web_workspace_toggle_maximised(1) !== 0 ||
+    instance.exports.lynx_web_workspace_x(1) !== 350 ||
+    instance.exports.lynx_web_workspace_y(1) !== 200) {
+  throw new Error("Production workspace restore did not preserve the previous panel bounds");
+}
+console.log("LYNX workspace browser API: geometry, focus, docking, resize, move, snap, maximise and restore verified");
