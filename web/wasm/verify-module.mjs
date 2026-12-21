@@ -155,7 +155,7 @@ if (instance.exports.lynx_web_workspace_stack_size() !== 5 ||
   throw new Error("Production workspace stacking order is incorrect");
 }
 if (instance.exports.lynx_web_workspace_resize(1440, 900) !== 1 ||
-    instance.exports.lynx_web_workspace_w(4) !== 244 ||
+    instance.exports.lynx_web_workspace_w(4) !== 220 ||
     instance.exports.lynx_web_workspace_h(4) !== 900) {
   throw new Error("Production workspace resize did not update docked Browser bounds");
 }
