@@ -259,6 +259,12 @@ void renderThreeOscChannels(ThreeOscRealtimeRuntime& runtime, float* left, float
     std::fill_n(left, frames, 0.0f);
     std::fill_n(right, frames, 0.0f);
     auto& song = browserSong();
+    if (song.channels.empty())
+    {
+        for (auto& instrument : runtime.instruments)
+            if (instrument) instrument->render(left, right, frames, 1.0f, 1.0f);
+        return;
+    }
     bool anySolo = false;
     for (std::size_t i = 1; i < song.mixer.size(); ++i)
         anySolo = anySolo || song.mixer[i].solo;
