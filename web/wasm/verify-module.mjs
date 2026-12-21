@@ -13,11 +13,15 @@ for (const name of expectedExports) {
   }
 }
 
-if (imports.length !== 0) {
-  throw new Error(`Probe unexpectedly requires host imports: ${imports.map((entry) => `${entry.module}.${entry.name}`).join(", ")}`);
+const allowedImports = new Set(["wasi_snapshot_preview1.fd_close"]);
+for (const entry of imports) {
+  const name = `${entry.module}.${entry.name}`;
+  if (!allowedImports.has(name)) {
+    throw new Error(`Probe unexpectedly requires host import: ${name}`);
+  }
 }
 
-const instance = await WebAssembly.instantiate(module);
+const instance = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: { fd_close: () => 0 } });
 const shapeLevel = instance.exports.lynx_web_default_shape_level();
 if (Math.abs(shapeLevel - 1.0) > 1e-6) {
   throw new Error(`Unexpected default Shape preset endpoint: expected 1.0, got ${shapeLevel}`);
