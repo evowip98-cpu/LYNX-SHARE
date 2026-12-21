@@ -227,6 +227,7 @@ extern "C" int lynx_web_workspace_layout_smoke_test()
 // Persistent browser runtime: AudioWorklet calls prepare once, then note events and bounded render blocks.
 namespace
 {
+lynx::Song& browserSong();
 struct ThreeOscRealtimeRuntime
 {
     static constexpr int maxFrames = 512;
