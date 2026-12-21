@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <memory>
 
 static_assert(lynx::ppq == 960);
 static_assert(lynx::ticksPerStep == 240);
@@ -124,4 +125,63 @@ extern "C" float lynx_web_three_osc_sample(int index)
     const auto& audio = threeOscProbeAudio();
     return index >= 0 && static_cast<std::size_t>(index) < audio.size()
         ? audio[static_cast<std::size_t>(index)] : 0.0f;
+}
+
+
+// Exercise the production real-time Instrument interface, not only the offline reference renderer.
+namespace
+{
+struct ThreeOscLiveProbe
+{
+    static constexpr int blockFrames = 128;
+    static constexpr int totalFrames = 2048;
+    std::unique_ptr<lynx::Instrument> instrument = lynx::makeThreeOscInstrument();
+    std::array<float, totalFrames * 2> stereo {};
+
+    ThreeOscLiveProbe()
+    {
+        instrument->prepare(44100.0);
+        instrument->noteOn(69, 1.0f);
+        std::array<float, blockFrames> left {};
+        std::array<float, blockFrames> right {};
+        for (int offset = 0; offset < totalFrames; offset += blockFrames)
+        {
+            left.fill(0.0f);
+            right.fill(0.0f);
+            if (offset == 1024)
+                instrument->noteOff(69);
+            instrument->render(left.data(), right.data(), blockFrames, 1.0f, 1.0f);
+            for (int frame = 0; frame < blockFrames; ++frame)
+            {
+                stereo[static_cast<std::size_t>(2 * (offset + frame))] = left[static_cast<std::size_t>(frame)];
+                stereo[static_cast<std::size_t>(2 * (offset + frame) + 1)] = right[static_cast<std::size_t>(frame)];
+            }
+        }
+    }
+};
+const ThreeOscLiveProbe& threeOscLiveProbe()
+{
+    static const ThreeOscLiveProbe probe;
+    return probe;
+}
+}
+
+extern "C" int lynx_web_three_osc_live_frames()
+{
+    return ThreeOscLiveProbe::totalFrames;
+}
+
+extern "C" float lynx_web_three_osc_live_peak()
+{
+    float peak = 0.0f;
+    for (const auto value : threeOscLiveProbe().stereo)
+        peak = std::max(peak, std::abs(value));
+    return peak;
+}
+
+extern "C" float lynx_web_three_osc_live_sample(int index)
+{
+    const auto& samples = threeOscLiveProbe().stereo;
+    return index >= 0 && static_cast<std::size_t>(index) < samples.size()
+        ? samples[static_cast<std::size_t>(index)] : 0.0f;
 }
