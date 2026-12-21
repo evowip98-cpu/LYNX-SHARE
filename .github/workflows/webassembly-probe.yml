@@ -27,7 +27,7 @@ jobs:
       - name: Compile real LYNX core headers
         run: em++ --version && em++ -std=c++20 -Isrc -fsyntax-only web/wasm/core_probe.cpp
       - name: Link real MIDI generator and pattern scheduler into WebAssembly
-        run: em++ -std=c++20 -O2 -ffunction-sections -fdata-sections -Isrc web/wasm/core_probe.cpp src/core/MidiGenerate.cpp src/core/Scheduler.cpp src/core/Song.cpp -o web/wasm/lynx-core-probe.wasm -Wl,--no-entry -Wl,--gc-sections -Wl,--export=lynx_web_default_shape_level -Wl,--export=lynx_web_scheduler_smoke_test -Wl,--export=lynx_web_metronome_tick_frames -Wl,--export=lynx_web_metronome_tick_peak -s STANDALONE_WASM=1
+        run: em++ -std=c++20 -O2 -ffunction-sections -fdata-sections -Isrc web/wasm/core_probe.cpp src/core/MidiGenerate.cpp src/core/Scheduler.cpp src/core/Song.cpp -o web/wasm/lynx-core-probe.wasm -Wl,--no-entry -Wl,--gc-sections -Wl,--export=lynx_web_default_shape_level -Wl,--export=lynx_web_scheduler_smoke_test -Wl,--export=lynx_web_metronome_tick_frames -Wl,--export=lynx_web_metronome_tick_peak -Wl,--export=lynx_web_metronome_tick_sample -s STANDALONE_WASM=1
       - name: Execute LYNX core behavior checks
         run: node web/wasm/verify-module.mjs web/wasm/lynx-core-probe.wasm
       - name: Upload WebAssembly smoke-test artifact
