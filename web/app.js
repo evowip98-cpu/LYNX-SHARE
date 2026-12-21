@@ -195,6 +195,45 @@ function renderPlaylist(){
   clip.textContent=`Pattern ${pattern+1}`;
   clip.title="Double-click to remove this pattern clip";
   clip.setAttribute("aria-label",`Pattern ${pattern+1}, track ${track+1}, bar ${start/3840+1}. Double-click to remove.`);
+  let clipDrag=null;
+  clip.addEventListener("pointerdown",event=>{
+   if(event.button!==0)return;
+   event.preventDefault();
+   clip.setPointerCapture(event.pointerId);
+   clipDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false};
+   clip.classList.add("dragging");
+  });
+  clip.addEventListener("pointermove",event=>{
+   if(!clipDrag||clipDrag.pointerId!==event.pointerId)return;
+   const dx=event.clientX-clipDrag.startX,dy=event.clientY-clipDrag.startY;
+   if(Math.abs(dx)+Math.abs(dy)>4)clipDrag.moved=true;
+   if(!clipDrag.moved)return;
+   const bounds=grid.getBoundingClientRect();
+   const barsPerPixel=16/Math.max(1,bounds.width);
+   const previewBar=Math.max(0,Math.min(15.75,start/3840+dx*barsPerPixel));
+   const previewTrack=Math.max(0,Math.min(5,Math.round(track+dy/47)));
+   clip.style.setProperty("--start",String(previewBar));
+   clip.style.setProperty("--row",String(previewTrack));
+  });
+  const finishClipDrag=event=>{
+   if(!clipDrag||clipDrag.pointerId!==event.pointerId)return;
+   const moved=clipDrag.moved;
+   clipDrag=null;
+   clip.classList.remove("dragging");
+   if(!moved){clip.style.setProperty("--row",String(track));clip.style.setProperty("--start",String(start/3840));return;}
+   const bounds=grid.getBoundingClientRect();
+   const x=Math.max(0,event.clientX-bounds.left+grid.scrollLeft);
+   const y=Math.max(0,event.clientY-bounds.top+grid.scrollTop);
+   const targetBar=Math.max(0,Math.min(15,Math.floor(x/Math.max(1,bounds.width)*16)));
+   const targetTrack=Math.max(0,Math.min(5,Math.floor(y/47)));
+   const targetTick=targetBar*3840;
+   if(songModel.lynx_web_song_move_clip(i,targetTrack,targetTick)===1){
+    renderPlaylist();
+    announce(`Pattern ${pattern+1} moved to track ${targetTrack+1}, bar ${targetBar+1}`);
+   }else{renderPlaylist();announce("Could not move this Playlist clip");}
+  };
+  clip.addEventListener("pointerup",finishClipDrag);
+  clip.addEventListener("pointercancel",()=>{clipDrag=null;renderPlaylist();});
   clip.addEventListener("dblclick",()=>{
    if(songModel.lynx_web_song_remove_clip(i)===1){renderPlaylist();announce("Playlist clip removed from the production Song");}
   });
