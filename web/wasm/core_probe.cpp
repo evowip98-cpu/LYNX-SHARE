@@ -392,8 +392,8 @@ extern "C" int lynx_web_transport_render(int frames)
     {
         const auto tps = lynx::ticksPerSample(browserSong().bpm, transport.sampleRate);
         transport.events.clear();
-        lynx::schedulePatternLoop(*pattern, pattern->effectiveLength(browserSong().meter), transport.tick,
-                                  frames, tps, transport.events, browserSong().swing, &browserSong().channels);
+        lynx::schedulePatternLoop(*pattern, pattern->effectiveLength(browserSong().meter()), transport.tick,
+                                  frames, tps, transport.events, browserSong().swing, &browserSong().channels.vec());
         transport.events.sortByOffset();
         int cursor = 0;
         for (const auto& event : transport.events)
