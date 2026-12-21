@@ -127,11 +127,11 @@ if (instance.exports.lynx_web_workspace_init(1280, 800) !== 1) {
   throw new Error("Could not initialise production workspace layout API");
 }
 const expectedWorkspaceRects = [
-  [0, 0, 220, 800], // docked Browser
   [220, 0, 1060, 800], // Playlist
-  [456, 40, 720, 440], // Channel Rack
-  [240, 32, 1024, 464], // Piano Roll (hidden initially)
-  [228, 418, 1044, 382] // Mixer (hidden initially)
+  [480, 40, 720, 440], // Channel Rack
+  [252, 32, 1028, 352], // Piano Roll (hidden initially)
+  [228, 392, 1044, 400], // Mixer (hidden initially)
+  [0, 0, 220, 800] // docked Browser
 ];
 for (let panel = 0; panel < 5; panel++) {
   const actual = [
@@ -144,10 +144,10 @@ for (let panel = 0; panel < 5; panel++) {
     throw new Error(`Unexpected production workspace rect for panel ${panel}: ${actual.join(",")}`);
   }
 }
-if (instance.exports.lynx_web_workspace_visible(2) !== 1 ||
-    instance.exports.lynx_web_workspace_toggle(2) !== 0 ||
-    instance.exports.lynx_web_workspace_visible(2) !== 0 ||
-    instance.exports.lynx_web_workspace_toggle(2) !== 1) {
+if (instance.exports.lynx_web_workspace_visible(2) !== 0 ||
+    instance.exports.lynx_web_workspace_toggle(2) !== 1 ||
+    instance.exports.lynx_web_workspace_visible(2) !== 1 ||
+    instance.exports.lynx_web_workspace_toggle(2) !== 0) {
   throw new Error("Production workspace toggle API did not preserve focused-panel behavior");
 }
 if (instance.exports.lynx_web_workspace_stack_size() !== 5 ||
@@ -155,8 +155,8 @@ if (instance.exports.lynx_web_workspace_stack_size() !== 5 ||
   throw new Error("Production workspace stacking order is incorrect");
 }
 if (instance.exports.lynx_web_workspace_resize(1440, 900) !== 1 ||
-    instance.exports.lynx_web_workspace_w(0) !== 244 ||
-    instance.exports.lynx_web_workspace_h(0) !== 900) {
+    instance.exports.lynx_web_workspace_w(4) !== 244 ||
+    instance.exports.lynx_web_workspace_h(4) !== 900) {
   throw new Error("Production workspace resize did not update docked Browser bounds");
 }
 console.log("LYNX workspace browser API: initial geometry, focused toggles, stacking and resize verified");
