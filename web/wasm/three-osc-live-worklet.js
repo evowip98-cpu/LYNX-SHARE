@@ -22,8 +22,9 @@ class LynxThreeOscLiveProcessor extends AudioWorkletProcessor {
       const bytes = await response.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: { fd_close: () => 0 } });
       const wasm = instance.exports;
-      if (wasm.lynx_web_three_osc_realtime_prepare(sampleRate) !== 1) {
-        throw new Error("LYNX 3x Osc could not prepare for this audio device");
+      if (wasm.lynx_web_transport_prepare(sampleRate) !== 1 ||
+          wasm.lynx_web_song_init() !== 1) {
+        throw new Error("LYNX Pattern transport could not prepare for this audio device");
       }
       const pointer = wasm.lynx_web_three_osc_realtime_buffer_ptr();
       if (!wasm.memory || pointer === 0) throw new Error("LYNX audio buffer is unavailable");
@@ -48,6 +49,17 @@ class LynxThreeOscLiveProcessor extends AudioWorkletProcessor {
       this.wasm.lynx_web_three_osc_realtime_note_off(message.key);
     } else if (message?.type === "all-notes-off") {
       for (let key = 0; key < 128; key++) this.wasm.lynx_web_three_osc_realtime_note_off(key);
+    } else if (message?.type === "song-notes" && Array.isArray(message.notes)) {
+      this.wasm.lynx_web_transport_clear_notes();
+      for (const note of message.notes) {
+        this.wasm.lynx_web_transport_add_note(note.channel, note.key, note.start, note.length, note.velocity);
+      }
+    } else if (message?.type === "tempo") {
+      this.wasm.lynx_web_song_set_bpm(message.bpm);
+    } else if (message?.type === "transport-start") {
+      this.wasm.lynx_web_transport_start();
+    } else if (message?.type === "transport-stop") {
+      this.wasm.lynx_web_transport_stop();
     }
   }
 
@@ -55,7 +67,9 @@ class LynxThreeOscLiveProcessor extends AudioWorkletProcessor {
     const channels = outputs[0];
     const frames = channels?.[0]?.length ?? 0;
     if (!this.ready || !this.wasm || frames <= 0 || frames > 512 ||
-        this.wasm.lynx_web_three_osc_realtime_render(frames) !== 1) {
+        (this.wasm.lynx_web_transport_playing()
+          ? this.wasm.lynx_web_transport_render(frames)
+          : this.wasm.lynx_web_three_osc_realtime_render(frames)) !== 1) {
       for (const channel of channels ?? []) channel.fill(0);
       return true;
     }
