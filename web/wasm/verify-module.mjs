@@ -5,7 +5,7 @@ const bytes = await readFile(path);
 const module = await WebAssembly.compile(bytes);
 const exports = WebAssembly.Module.exports(module);
 const imports = WebAssembly.Module.imports(module);
-const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample"];
+const expectedExports = ["lynx_web_default_shape_level", "lynx_web_scheduler_smoke_test", "lynx_web_metronome_tick_frames", "lynx_web_metronome_tick_peak", "lynx_web_metronome_tick_sample", "lynx_web_three_osc_frames", "lynx_web_three_osc_peak", "lynx_web_three_osc_sample", "lynx_web_three_osc_live_frames", "lynx_web_three_osc_live_peak", "lynx_web_three_osc_live_sample"];
 
 for (const name of expectedExports) {
   if (!exports.some((entry) => entry.name === name && entry.kind === "function")) {
@@ -67,3 +67,20 @@ if (instance.exports.lynx_web_three_osc_sample(-1) !== 0) {
   throw new Error("3x Osc sample bounds check failed");
 }
 console.log(`LYNX 3x Osc renderer: ${oscFrames} stereo frames, peak ${oscPeak}`);
+
+const liveFrames = instance.exports.lynx_web_three_osc_live_frames();
+const livePeak = instance.exports.lynx_web_three_osc_live_peak();
+if (liveFrames !== 2048) {
+  throw new Error(`Unexpected live 3x Osc render length: ${liveFrames}`);
+}
+if (!Number.isFinite(livePeak) || livePeak < 1e-5 || livePeak > 2.0) {
+  throw new Error(`Unexpected live 3x Osc output peak: ${livePeak}`);
+}
+const liveFirstSample = instance.exports.lynx_web_three_osc_live_sample(2);
+if (!Number.isFinite(liveFirstSample) || Math.abs(liveFirstSample) < 1e-6) {
+  throw new Error(`Unexpected live 3x Osc first sample: ${liveFirstSample}`);
+}
+if (instance.exports.lynx_web_three_osc_live_sample(-1) !== 0) {
+  throw new Error("Live 3x Osc sample bounds check failed");
+}
+console.log(`LYNX real-time Instrument interface: ${liveFrames} frames, peak ${livePeak}`);
