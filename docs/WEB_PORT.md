@@ -29,7 +29,7 @@ The browser shell is additive. Do not remove or alter the native desktop target 
 
 ## Next engineering gates
 
-1. Expand the single-instrument audio path into independent production-backed channel instruments.
+1. Replace the fixed four-channel 3x Osc starter bank with a channel-type-aware production instrument factory and real per-channel configuration.
 2. Audit and port the production mixer/effects graph in small dependency-checked slices.
 3. Design a browser-compatible adapter for native project serialization and prove round-trip compatibility with real `.lynx` fixtures.
 4. Add sample import, browser file access and supported audio clip playback.
