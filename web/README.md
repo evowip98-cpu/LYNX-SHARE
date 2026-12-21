@@ -10,7 +10,7 @@ Serve the repository's `web/` directory over HTTP (for example with `python3 -m 
 - The Channel Rack's 16-step buttons call the real C++ `Pattern::toggleStep` on a production `Song` model compiled to WebAssembly.
 - The Piano Roll's 16×8 note grid adds/removes real `lynx::Note` objects in that same production Song model; its C4–C5 keys play the production 3x Osc instrument in a Web Audio AudioWorklet.
 - The tempo field updates the production Song model (20–300 BPM).
-- The Playlist can create, display and remove pattern clips in the production `Song::playlist` model; clip positions and lengths are expressed in musical ticks.
+- The Playlist can create, display, drag between tracks/bars and remove pattern clips in the production `Song::playlist` model; movement snaps to whole bars and positions/lengths are expressed in musical ticks.
 - An interactive 16-step visual grid with example patterns.
 - A link to the isolated live 3x Osc WebAssembly/AudioWorklet proof of concept.
 
