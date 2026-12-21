@@ -43,3 +43,14 @@ The desktop project documents these layers:
 A narrow WebAssembly module built from the real `src/core/MidiGenerate.cpp` implementation has compiled and linked successfully in GitHub Actions. The CI validation script now checks the expected export, instantiates the module, calls the exported function and checks the default Shape preset endpoint. This is a focused proof for that MIDI generator path only; it is not the Song renderer, audio engine or full application.
 
 The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`; the browser audio boundary is in `docs/WEB_PORT_AUDIO_BOUNDARY.md`, and the production renderer dependency audit is in `docs/WEB_PORT_RENDERER_AUDIT.md`. A production Scheduler smoke test has now been added: it creates a real Pattern note, calls `schedulePatternLoop`, and checks the resulting note-on and note-off sample offsets. Its latest CI run is still pending, so it is not counted as passed. The browser audio renderer and AudioWorklet do not exist yet. The renderer audit confirms that `RackRenderer.cpp` pulls in a large production dependency graph, so the next implementation slice must be one real built-in instrument with a narrow render entry point, not the entire native renderer at once. Keep the desktop build working throughout.
+
+
+## Browser audio proof of concept (in progress)
+
+- Added `web/wasm/metronome-preview.html` and `web/wasm/metronome-worklet.js`.
+- The page loads the compiled WebAssembly probe, reads samples produced by the original `lynx::metronome::fallbackSound` implementation, resamples them for the browser audio context, and sends them to an AudioWorklet.
+- The probe now exports sample access and checks the metronome sample length, peak, and bounds in Node.
+- The workflow for the metronome additions is running; do not treat these latest changes as CI-validated until the matching GitHub Actions run completes successfully.
+- This remains a narrow audio integration proof of concept. It is not the complete song renderer, instrument rack, mixer, or LYNX SHARE web interface.
+
+Next: validate this probe, then investigate a minimal real instrument rendering entry point and its transitive dependencies before wiring any instrument into the browser worklet.
