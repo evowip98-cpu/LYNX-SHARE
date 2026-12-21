@@ -30,7 +30,7 @@ The desktop project documents these layers:
 - [x] Map the primary UI workflows to their native source files and define browser parity criteria.
 - [x] Compile and link a narrow real-core WebAssembly probe for the MIDI generator model.
 - [x] Add a CI check that validates the generated module and executes its exported function.
-- [ ] Compile and exercise the real Song and Scheduler behavior in WebAssembly.
+- [ ] Compile and exercise the real Song and Scheduler behavior in WebAssembly (production Scheduler probe added; CI result pending).
 - [ ] Identify and isolate desktop-only APIs in the core build.
 - [ ] Add a WebAssembly build target for reusable audio-processing core code.
 - [ ] Add an AudioWorklet backend and verify scheduling/timing.
@@ -42,4 +42,4 @@ The desktop project documents these layers:
 
 A narrow WebAssembly module built from the real `src/core/MidiGenerate.cpp` implementation has compiled and linked successfully in GitHub Actions. The CI validation script now checks the expected export, instantiates the module, calls the exported function and checks the default Shape preset endpoint. This is a focused proof for that MIDI generator path only; it is not the Song renderer, audio engine or full application.
 
-The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`. The next technical step is to test actual Song/Scheduler behavior and map the boundary to a browser audio renderer. Keep the desktop build working throughout.
+The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`; the visible feature inventory is in `docs/WEB_PORT_UI_INVENTORY.md`; and the browser audio boundary is in `docs/WEB_PORT_AUDIO_BOUNDARY.md`. A production Scheduler smoke test has now been added: it creates a real Pattern note, calls `schedulePatternLoop`, and checks the resulting note-on and note-off sample offsets. Its latest CI run is still pending, so it is not counted as passed. The browser audio renderer and AudioWorklet do not exist yet. Keep the desktop build working throughout.
