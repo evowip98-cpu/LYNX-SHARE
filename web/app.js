@@ -5,21 +5,42 @@ const status=document.querySelector("#status");
 const desktop=document.querySelector("#desktop");
 const defaults={playlist:true,channelRack:true,pianoRoll:false,mixer:false,browser:true};
 let state={...defaults};
+let workspace=null;
+const panelIds={playlist:0,channelRack:1,pianoRoll:2,mixer:3,browser:4};
 function announce(message){status.textContent=message;}
 function render(){
   for(const [name,panel] of panels){panel.hidden=!state[name];}
+  if(workspace){
+    for(const [name,panel] of panels){
+      const id=panelIds[name];
+      panel.hidden=workspace.lynx_web_workspace_visible(id)!==1;
+      state[name]=!panel.hidden;
+      panel.style.left=`${workspace.lynx_web_workspace_x(id)}px`;
+      panel.style.top=`${workspace.lynx_web_workspace_y(id)}px`;
+      panel.style.width=`${workspace.lynx_web_workspace_w(id)}px`;
+      panel.style.height=`${workspace.lynx_web_workspace_h(id)}px`;
+      panel.style.right="auto";panel.style.bottom="auto";
+    }
+    const count=workspace.lynx_web_workspace_stack_size();
+    for(let i=0;i<count;i++){
+      const id=workspace.lynx_web_workspace_stack_panel(i);
+      const name=Object.keys(panelIds).find(key=>panelIds[key]===id);
+      if(name)panels.get(name).style.zIndex=String(i+1);
+    }
+  }
   for(const button of buttons)button.setAttribute("aria-pressed",String(Boolean(state[button.dataset.panel])));
   const any=panelNames.some(name=>state[name]);
   document.querySelector("#empty-hint").style.display=any?"none":"grid";
 }
 function togglePanel(name){
   if(!panels.has(name))return;
-  state[name]=!state[name];
+  if(workspace) workspace.lynx_web_workspace_toggle(panelIds[name]);
+  else state[name]=!state[name];
   render();
   announce(`${name==="channelRack"?"Channel rack":name[0].toUpperCase()+name.slice(1)} ${state[name]?"shown":"hidden"}`);
 }
 buttons.forEach(button=>button.addEventListener("click",()=>togglePanel(button.dataset.panel)));
-document.querySelectorAll("[data-hide]").forEach(button=>button.addEventListener("click",()=>{state[button.dataset.hide]=false;render();}));
+document.querySelectorAll("[data-hide]").forEach(button=>button.addEventListener("click",()=>{const name=button.dataset.hide;if(workspace)workspace.lynx_web_workspace_hide(panelIds[name]);else state[name]=false;render();}));
 document.querySelectorAll("[data-max]").forEach(button=>button.addEventListener("click",()=>{
  const panel=panels.get(button.dataset.max);
  panel.classList.toggle("maximised");
@@ -78,3 +99,24 @@ document.querySelectorAll(".drag-handle").forEach(handle=>{
  handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
 });
 render();
+
+async function loadProductionWorkspace(){
+ try{
+  const response=await fetch("./wasm/lynx-core-probe.wasm");
+  if(!response.ok)throw new Error("WebAssembly test module not found");
+  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{wasi_snapshot_preview1:{fd_close:()=>0}});
+  workspace=instance.exports;
+  if(workspace.lynx_web_workspace_init(desktop.clientWidth,desktop.clientHeight)!==1)throw new Error("Workspace dimensions are not supported");
+  render();
+  announce("Production LYNX workspace layout loaded from WebAssembly");
+ }catch(error){
+  announce("Using fallback layout · build and place the WebAssembly test artifact to load the production layout model");
+ }
+}
+window.addEventListener("resize",()=>{
+ if(workspace){
+  workspace.lynx_web_workspace_resize(desktop.clientWidth,desktop.clientHeight);
+  render();
+ }
+});
+loadProductionWorkspace();
