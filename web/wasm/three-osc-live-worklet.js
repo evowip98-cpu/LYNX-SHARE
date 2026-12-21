@@ -54,6 +54,13 @@ class LynxThreeOscLiveProcessor extends AudioWorkletProcessor {
       for (const note of message.notes) {
         this.wasm.lynx_web_transport_add_note(note.channel, note.key, note.start, note.length, note.velocity);
       }
+    } else if (message?.type === "song-clips" && Array.isArray(message.clips)) {
+      this.wasm.lynx_web_transport_clear_clips();
+      for (const clip of message.clips) {
+        this.wasm.lynx_web_transport_add_clip(clip.pattern, clip.track, clip.start, clip.length, clip.muted ? 1 : 0);
+      }
+    } else if (message?.type === "play-mode") {
+      this.wasm.lynx_web_song_set_mode(message.mode === "song" ? 1 : 0);
     } else if (message?.type === "tempo") {
       this.wasm.lynx_web_song_set_bpm(message.bpm);
     } else if (message?.type === "transport-start") {
