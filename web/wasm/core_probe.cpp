@@ -295,6 +295,117 @@ extern "C" std::uintptr_t lynx_web_three_osc_realtime_buffer_ptr()
 
 namespace
 {
+lynx::Song& browserSong()
+{
+    static lynx::Song song;
+    return song;
+}
+lynx::Pattern* browserPattern()
+{
+    auto& song = browserSong();
+    if (song.currentPattern < 0 || song.currentPattern >= static_cast<int>(song.patterns.size()))
+        return nullptr;
+    return &song.patterns[static_cast<std::size_t>(song.currentPattern)];
+}
+}
+
+extern "C" int lynx_web_song_init()
+{
+    auto& song = browserSong();
+    song = lynx::Song {};
+    song.bpm = 120.0;
+    constexpr const char* names[] = { "Kick", "Clap", "Hat", "Snare" };
+    for (const auto* name : names)
+    {
+        lynx::ChannelDef channel;
+        channel.name = name;
+        channel.instrument = lynx::InstrumentKind::synth;
+        song.channels.push_back(std::move(channel));
+    }
+    lynx::Pattern pattern;
+    pattern.name = "Pattern 1";
+    pattern.lengthTicks = lynx::ppq * 4;
+    song.patterns.push_back(std::move(pattern));
+    song.currentPattern = 0;
+    return song.channels.size() == 4 && song.patterns.size() == 1 ? 1 : 0;
+}
+extern "C" int lynx_web_song_set_bpm(double bpm)
+{
+    if (!std::isfinite(bpm) || bpm < 20.0 || bpm > 300.0) return 0;
+    browserSong().bpm = bpm;
+    return 1;
+}
+extern "C" double lynx_web_song_bpm()
+{
+    return browserSong().bpm;
+}
+extern "C" int lynx_web_song_channel_count()
+{
+    return static_cast<int>(browserSong().channels.size());
+}
+extern "C" int lynx_web_song_toggle_step(int channel, int step)
+{
+    auto* pattern = browserPattern();
+    if (pattern == nullptr || channel < 0 || channel >= static_cast<int>(browserSong().channels.size()) ||
+        step < 0 || step >= 64) return 0;
+    pattern->toggleStep(channel, step);
+    return 1;
+}
+extern "C" int lynx_web_song_has_step(int channel, int step)
+{
+    const auto* pattern = browserPattern();
+    if (pattern == nullptr || channel < 0 || channel >= static_cast<int>(browserSong().channels.size()) ||
+        step < 0 || step >= 64) return 0;
+    return pattern->hasStep(channel, step) ? 1 : 0;
+}
+extern "C" int lynx_web_song_note_count()
+{
+    const auto* pattern = browserPattern();
+    return pattern == nullptr ? 0 : static_cast<int>(pattern->notes.size());
+}
+extern "C" double lynx_web_song_note_value(int index, int field)
+{
+    const auto* pattern = browserPattern();
+    if (pattern == nullptr || index < 0 || index >= static_cast<int>(pattern->notes.size())) return 0.0;
+    const auto& note = pattern->notes[static_cast<std::size_t>(index)];
+    switch (field)
+    {
+        case 0: return static_cast<double>(note.start);
+        case 1: return static_cast<double>(note.length);
+        case 2: return static_cast<double>(note.key);
+        case 3: return static_cast<double>(note.velocity);
+        case 4: return static_cast<double>(note.channel);
+        case 5: return note.muted ? 1.0 : 0.0;
+        default: return 0.0;
+    }
+}
+extern "C" int lynx_web_song_toggle_note(int channel, int key, std::int64_t start, std::int64_t length)
+{
+    auto* pattern = browserPattern();
+    if (pattern == nullptr || channel < 0 || channel >= static_cast<int>(browserSong().channels.size()) ||
+        key < 0 || key > 127 || start < 0 || start >= lynx::ppq * 16 ||
+        length <= 0 || length > lynx::ppq * 16) return 0;
+    const auto found = std::find_if(pattern->notes.begin(), pattern->notes.end(), [&] (const lynx::Note& note) {
+        return note.channel == channel && note.key == key && note.start == start;
+    });
+    if (found != pattern->notes.end())
+        pattern->notes.erase(found);
+    else
+    {
+        lynx::Note note;
+        note.channel = channel;
+        note.key = key;
+        note.start = start;
+        note.length = length;
+        note.velocity = 0.78f;
+        pattern->notes.push_back(note);
+        pattern->sortNotes();
+    }
+    return 1;
+}
+
+namespace
+{
 lynx::workspace::Layout& browserWorkspace()
 {
     static auto layout = lynx::workspace::Layout::makeDefault(1280, 800);
