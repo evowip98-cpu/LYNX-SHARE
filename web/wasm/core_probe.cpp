@@ -3,6 +3,7 @@
 #include "core/Scheduler.h"
 #include "core/MidiGenerateOptions.h"
 #include "core/MetronomeVoice.h"
+#include "core/Workspace.h"
 
 #include <algorithm>
 #include <cmath>
@@ -184,4 +185,40 @@ extern "C" float lynx_web_three_osc_live_sample(int index)
     const auto& samples = threeOscLiveProbe().stereo;
     return index >= 0 && static_cast<std::size_t>(index) < samples.size()
         ? samples[static_cast<std::size_t>(index)] : 0.0f;
+}
+
+
+// Exercise LYNX's production workspace layout model: defaults, panel focus, docking and persistence.
+extern "C" int lynx_web_workspace_layout_smoke_test()
+{
+    using namespace lynx::workspace;
+    auto layout = Layout::makeDefault(1920, 1080);
+    const auto& browser = layout[Panel::browser];
+    const auto& playlist = layout[Panel::playlist];
+    if (!browser.visible || !layout.browserDocked() || browser.bounds.x != 0)
+        return 0;
+    if (playlist.bounds.x != browser.bounds.right() || !playlist.visible)
+        return 0;
+    if (!layout[Panel::channelRack].visible || layout[Panel::pianoRoll].visible || layout[Panel::mixer].visible)
+        return 0;
+
+    if (!layout.toggle(Panel::pianoRoll) || layout.focused != Panel::pianoRoll)
+        return 0;
+    if (layout.toggle(Panel::pianoRoll) || layout[Panel::pianoRoll].visible)
+        return 0;
+
+    layout.dockBrowser(Dock::right);
+    if (!layout.browserDocked() || layout[Panel::browser].bounds.right() != layout.width)
+        return 0;
+    const auto free = layout.freeArea();
+    if (free.x != 0 || free.right() != layout[Panel::browser].bounds.x)
+        return 0;
+
+    const auto saved = layout.serialise();
+    const auto restored = Layout::parse(saved, 1280, 720);
+    if (!restored || !(*restored)[Panel::browser].visible || !restored->browserDocked())
+        return 0;
+    if (restored->browserDock != Dock::right || restored->focused != layout.focused)
+        return 0;
+    return 1;
 }
