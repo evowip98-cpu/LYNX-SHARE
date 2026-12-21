@@ -209,7 +209,7 @@ function renderPlaylist(){
    if(Math.abs(dx)+Math.abs(dy)>4)clipDrag.moved=true;
    if(!clipDrag.moved)return;
    const bounds=grid.getBoundingClientRect();
-   const barsPerPixel=16/Math.max(1,bounds.width);
+   const barsPerPixel=16/Math.max(1,grid.scrollWidth);
    const previewBar=Math.max(0,Math.min(15.75,start/3840+dx*barsPerPixel));
    const previewTrack=Math.max(0,Math.min(5,Math.round(track+dy/47)));
    clip.style.setProperty("--start",String(previewBar));
@@ -224,7 +224,7 @@ function renderPlaylist(){
    const bounds=grid.getBoundingClientRect();
    const x=Math.max(0,event.clientX-bounds.left+grid.scrollLeft);
    const y=Math.max(0,event.clientY-bounds.top+grid.scrollTop);
-   const targetBar=Math.max(0,Math.min(15,Math.floor(x/Math.max(1,bounds.width)*16)));
+   const targetBar=Math.max(0,Math.min(15,Math.floor(x/Math.max(1,grid.scrollWidth)*16)));
    const targetTrack=Math.max(0,Math.min(5,Math.floor(y/47)));
    const targetTick=targetBar*3840;
    if(songModel.lynx_web_song_move_clip(i,targetTrack,targetTick)===1){
