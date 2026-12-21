@@ -88,3 +88,12 @@ Next: validate this probe, then investigate a minimal real instrument rendering 
 - `ThreeOsc.cpp` now excludes native path/file-stream access when compiled with Emscripten; desktop builds keep the existing WAV path reader unchanged.
 - Browser custom-wave loading remains intentionally unsupported until a web adapter can pass decoded sample data into the instrument without native paths.
 - GitHub Actions run 50845319692 passed: the module linked without WASI host imports and the production Instrument API test executed successfully. Browser custom-wave loading remains unsupported until decoded sample data can be supplied through a web adapter.
+
+
+## Persistent live 3x Osc AudioWorklet
+
+- Added a persistent C++ runtime API for prepare, note-on, note-off and bounded audio-block rendering.
+- Added `three-osc-live-worklet.js`, which instantiates the standalone WebAssembly module inside AudioWorklet, prepares the instrument before processing, and copies interleaved stereo samples into the browser's output channels.
+- Added `three-osc-live-preview.html` with Start audio and Stop note controls.
+- The runtime uses a fixed 512-frame stereo buffer in WASM memory. It still needs successful CI validation and a browser playback check; no claim of end-to-end playback testing is made here.
+- The browser AudioWorklet is currently a single-instrument proof of concept. It does not yet consume the production song scheduler, support polyphonic note queues or render the full rack/mixer/effects graph.
