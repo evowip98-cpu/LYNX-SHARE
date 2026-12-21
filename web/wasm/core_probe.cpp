@@ -71,3 +71,56 @@ extern "C" float lynx_web_metronome_tick_sample(int index)
         return 0.0f;
     return sample.left[static_cast<std::size_t>(index)];
 }
+
+
+// Render a real built-in LYNX 3x Osc voice through its production reference renderer.
+#include "core/ThreeOsc.h"
+#include "core/FlVoiceProcessor.h"
+
+namespace
+{
+const std::vector<float>& threeOscProbeAudio()
+{
+    static const std::vector<float> audio = [] {
+        constexpr std::size_t snapshotOffset = 0x60;
+        const auto snapshot = lynx::flvp::defaultSnapshot();
+        std::vector<std::uint8_t> state(snapshotOffset + snapshot.size(), 0);
+        const std::int32_t version = 14;
+        std::memcpy(state.data(), &version, sizeof(version));
+        std::memcpy(state.data() + snapshotOffset, snapshot.data(), snapshot.size());
+
+        lynx::threeosc::RefNote note;
+        note.start = 0;
+        note.key = 69;
+        note.finalVol = 1.0;
+        note.finalPan = 0.0;
+        note.release = 1024;
+
+        lynx::threeosc::RefOptions options;
+        options.block = 128;
+        options.seed = 12345;
+        return lynx::threeosc::renderReference(state, { note }, 44100.0, 2048, options);
+    }();
+    return audio;
+}
+}
+
+extern "C" int lynx_web_three_osc_frames()
+{
+    return static_cast<int>(threeOscProbeAudio().size() / 2);
+}
+
+extern "C" float lynx_web_three_osc_peak()
+{
+    float peak = 0.0f;
+    for (const auto value : threeOscProbeAudio())
+        peak = std::max(peak, std::abs(value));
+    return peak;
+}
+
+extern "C" float lynx_web_three_osc_sample(int index)
+{
+    const auto& audio = threeOscProbeAudio();
+    return index >= 0 && static_cast<std::size_t>(index) < audio.size()
+        ? audio[static_cast<std::size_t>(index)] : 0.0f;
+}
