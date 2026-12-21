@@ -7,6 +7,9 @@ on:
       - 'src/core/**'
       - 'src/flp/**'
       - 'web/wasm/**'
+      - 'web/*.html'
+      - 'web/*.css'
+      - 'web/*.js'
       - '.github/workflows/webassembly-probe.yml'
   pull_request:
     paths:
@@ -32,8 +35,8 @@ jobs:
         run: em++ --version && em++ -std=c++20 -Isrc -fsyntax-only web/wasm/core_probe.cpp
       - name: Link real MIDI generator and pattern scheduler into WebAssembly
         run: em++ -std=c++20 -O2 -ffunction-sections -fdata-sections -Isrc web/wasm/core_probe.cpp src/core/MidiGenerate.cpp src/core/Scheduler.cpp src/core/Song.cpp src/core/ThreeOsc.cpp src/core/Workspace.cpp -o web/wasm/lynx-core-probe.wasm -Wl,--no-entry -Wl,--gc-sections -Wl,--export=lynx_web_default_shape_level -Wl,--export=lynx_web_scheduler_smoke_test -Wl,--export=lynx_web_metronome_tick_frames -Wl,--export=lynx_web_metronome_tick_peak -Wl,--export=lynx_web_metronome_tick_sample -Wl,--export=lynx_web_three_osc_frames -Wl,--export=lynx_web_three_osc_peak -Wl,--export=lynx_web_three_osc_sample -Wl,--export=lynx_web_three_osc_live_frames -Wl,--export=lynx_web_three_osc_live_peak -Wl,--export=lynx_web_three_osc_live_sample -Wl,--export=lynx_web_workspace_layout_smoke_test -Wl,--export=lynx_web_three_osc_realtime_prepare -Wl,--export=lynx_web_three_osc_realtime_note_on -Wl,--export=lynx_web_three_osc_realtime_note_off -Wl,--export=lynx_web_three_osc_realtime_render -Wl,--export=lynx_web_three_osc_realtime_buffer_ptr -Wl,--export-memory -s FILESYSTEM=0 -s STANDALONE_WASM=1
-      - name: Check browser AudioWorklet syntax
-        run: node --check web/wasm/metronome-worklet.js && node --check web/wasm/three-osc-worklet.js && node --check web/wasm/three-osc-live-worklet.js
+      - name: Check browser application and AudioWorklet syntax
+        run: node --check web/app.js && node --check web/wasm/metronome-worklet.js && node --check web/wasm/three-osc-worklet.js && node --check web/wasm/three-osc-live-worklet.js
       - name: Execute LYNX core behavior checks
         run: node web/wasm/verify-module.mjs web/wasm/lynx-core-probe.wasm
       - name: Upload WebAssembly smoke-test artifact
