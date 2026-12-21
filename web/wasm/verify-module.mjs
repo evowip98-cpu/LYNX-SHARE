@@ -11,6 +11,16 @@ if (!exports.some((entry) => entry.name === expected && entry.kind === "function
   throw new Error(`Missing expected WebAssembly function export: ${expected}`);
 }
 
-console.log(`Validated ${path} (${bytes.byteLength} bytes)`);
+if (imports.length !== 0) {
+  throw new Error(`Probe unexpectedly requires host imports: ${imports.map((entry) => `${entry.module}.${entry.name}`).join(", ")}`);
+}
+
+const instance = await WebAssembly.instantiate(module);
+const actual = instance.exports[expected]();
+if (Math.abs(actual - 1.0) > 1e-6) {
+  throw new Error(`Unexpected default Shape preset endpoint: expected 1.0, got ${actual}`);
+}
+
+console.log(`Validated and executed ${path} (${bytes.byteLength} bytes)`);
+console.log(`LYNX Shape default preset endpoint: ${actual}`);
 console.log("Exports:", exports.map((entry) => `${entry.kind} ${entry.name}`).join(", "));
-console.log("Imports:", imports.length === 0 ? "none" : imports.map((entry) => `${entry.module}.${entry.name}`).join(", "));
