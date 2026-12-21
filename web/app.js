@@ -50,14 +50,26 @@ document.querySelectorAll("[data-max]").forEach(button=>button.addEventListener(
  render();
  announce(panel.classList.contains("maximised")||workspace?.lynx_web_workspace_maximised(panelIds[name])===1?"Panel maximised":"Panel restored");
 }));
-for(const row of document.querySelectorAll(".steps")){
- const pattern=row.dataset.channel==="kick"?[0,4,8,12]:row.dataset.channel==="clap"?[4,12]:row.dataset.channel==="hat"?[2,6,10,14]:[4,12];
+for(const [channel,row] of channelRows.entries()){
+ row.dataset.channelIndex=String(channel);
  for(let i=0;i<16;i++){
   const step=document.createElement("button");
-  step.className="step"+(pattern.includes(i)?" on":"");
-  step.type="button";step.setAttribute("aria-label",`${row.dataset.channel} step ${i+1}`);
-  step.setAttribute("aria-pressed",String(pattern.includes(i)));
-  step.addEventListener("click",()=>{const on=step.classList.toggle("on");step.setAttribute("aria-pressed",String(on));announce(`${row.dataset.channel} step ${i+1} ${on?"enabled":"disabled"} · visual preview only`);});
+  step.className="step";
+  step.type="button";
+  step.dataset.step=String(i);
+  step.setAttribute("aria-label",`${row.dataset.channel} step ${i+1}`);
+  step.setAttribute("aria-pressed","false");
+  step.addEventListener("click",()=>{
+   if(songModel){
+    songModel.lynx_web_song_toggle_step(channel,i);
+    renderRack();
+    announce(`${row.dataset.channel} · step ${i+1} updated in the LYNX Song model`);
+   }else{
+    const on=step.classList.toggle("on");
+    step.setAttribute("aria-pressed",String(on));
+    announce(`${row.dataset.channel} step ${i+1} · local preview`);
+   }
+  });
   row.append(step);
  }
 }
@@ -67,8 +79,9 @@ document.querySelectorAll(".mode-switch button").forEach(button=>button.addEvent
 }));
 document.querySelector("#tempo").addEventListener("change",event=>{
  const value=Number(event.target.value);
- if(!Number.isFinite(value)||value<20||value>300){event.target.value=120;announce("Tempo must be between 20 and 300 BPM");}
- else announce(`Tempo display set to ${value} BPM · playback engine not connected`);
+ if(!Number.isFinite(value)||value<20||value>300){event.target.value=songModel?songModel.lynx_web_song_bpm():120;announce("Tempo must be between 20 and 300 BPM");}
+ else if(songModel && songModel.lynx_web_song_set_bpm(value)===1)announce(`Song tempo set to ${value} BPM`);
+ else announce(`Tempo display set to ${value} BPM · connect Song model to store it`);
 });
 document.querySelector("#play").addEventListener("click",()=>announce("Transport UI preview · full song playback is not connected"));
 document.querySelector("#stop").addEventListener("click",()=>announce("Stop requested · full song playback is not connected"));
@@ -110,6 +123,55 @@ document.querySelectorAll(".drag-handle").forEach(handle=>{
  handle.addEventListener("pointerup",stop);handle.addEventListener("pointercancel",stop);
 });
 render();
+
+// The Channel Rack and Piano Roll edit the real production Song/Pattern model when WASM is available.
+let songModel=null;
+const channelRows=[...document.querySelectorAll(".steps")];
+function renderRack(){
+ for(const row of channelRows){
+  const channel=Number(row.dataset.channelIndex);
+  for(const step of row.children){
+   const index=Number(step.dataset.step);
+   const on=songModel? songModel.lynx_web_song_has_step(channel,index)===1 : step.classList.contains("on");
+   step.classList.toggle("on",on);
+   step.setAttribute("aria-pressed",String(on));
+  }
+ }
+}
+function renderPianoNotes(){
+ const grid=document.querySelector(".note-grid");
+ if(!grid)return;
+ grid.replaceChildren();
+ const notes=new Map();
+ if(songModel){
+  const count=songModel.lynx_web_song_note_count();
+  for(let i=0;i<count;i++){
+   const start=songModel.lynx_web_song_note_value(i,0);
+   const key=songModel.lynx_web_song_note_value(i,2);
+   const channel=songModel.lynx_web_song_note_value(i,4);
+   notes.set(`${channel}:${key}:${start}`,true);
+  }
+ }
+ const pitches=[72,71,69,67,65,64,62,60];
+ for(let row=0;row<8;row++){
+  for(let col=0;col<16;col++){
+   const cell=document.createElement("button");
+   cell.type="button";
+   cell.className="note-cell";
+   cell.setAttribute("aria-label",`Toggle note ${pitches[row]} at step ${col+1}`);
+   const on=notes.has(`0:${pitches[row]}:${col*240}`);
+   cell.classList.toggle("on",on);
+   cell.setAttribute("aria-pressed",String(on));
+   cell.addEventListener("click",()=>{
+    if(!songModel){announce("Connect the production Song model to edit notes");return;}
+    songModel.lynx_web_song_toggle_note(0,pitches[row],col*240,240);
+    renderPianoNotes();
+    announce(`Pattern 1 · ${on?"note removed":"note added"}`);
+   });
+   grid.append(cell);
+  }
+ }
+}
 
 // Play notes on the original production 3x Osc instrument through the AudioWorklet runtime.
 let pianoAudioContext=null;
@@ -178,11 +240,20 @@ async function loadProductionWorkspace(){
   const candidate=instance.exports;
   if(typeof candidate.lynx_web_workspace_init!=="function"||typeof candidate.lynx_web_workspace_toggle!=="function")throw new Error("The WebAssembly artifact is older than the browser workspace API");
   workspace=candidate;
+  const requiredSong=["lynx_web_song_init","lynx_web_song_toggle_step","lynx_web_song_has_step","lynx_web_song_note_count","lynx_web_song_note_value","lynx_web_song_toggle_note","lynx_web_song_set_bpm"];
+  if(requiredSong.some(name=>typeof candidate[name]!=="function"))throw new Error("The WebAssembly artifact does not include the production Song editing API");
+  if(candidate.lynx_web_song_init()!==1)throw new Error("Could not initialise production Song model");
+  songModel=candidate;
+  renderRack();
+  renderPianoNotes();
   if(workspace.lynx_web_workspace_init(desktop.clientWidth,desktop.clientHeight)!==1)throw new Error("Workspace dimensions are not supported");
   render();
   announce("Production LYNX workspace layout loaded from WebAssembly");
  }catch(error){
   workspace=null;
+  songModel=null;
+  renderRack();
+  renderPianoNotes();
   render();
   announce("Using fallback layout · build and place the latest WebAssembly test artifact to load the production layout model");
  }
