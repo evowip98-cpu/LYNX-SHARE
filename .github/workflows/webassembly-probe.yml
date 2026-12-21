@@ -25,4 +25,4 @@ jobs:
         with:
           version: 4.0.10
       - name: Check real JUCE-free core headers
-        run: em++ --version && em++ -std=c++20 -I. -fsyntax-only web/wasm/core_probe.cpp
+        run: em++ --version && em++ -std=c++20 -Isrc -fsyntax-only web/wasm/core_probe.cpp
