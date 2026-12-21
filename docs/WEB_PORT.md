@@ -1,0 +1,39 @@
+# LYNX SHARE Web Port
+
+This branch is the start of a browser port of LYNX SHARE. The desktop application remains unchanged on `main`.
+
+## Goal
+
+Bring the existing LYNX SHARE workflow to the browser while preserving the original project model and feature set wherever browser APIs permit. This is a porting effort, not a visual mock-up and not a claim that the desktop application already runs in a browser.
+
+## Existing architecture to preserve
+
+The desktop project documents these layers:
+
+- `core/`: song model, scheduler, built-in instruments/effects, renderer and FLP import.
+- `engine/`: audio device/transport, plugin host, project files, sample library and export.
+- `ui/`: Channel Rack, Piano Roll, Playlist, Mixer, plugin/EQ/automation windows and browser.
+
+## Proposed browser architecture
+
+1. **Core compatibility:** keep the existing JUCE-independent song model and scheduler as the source of truth. Audit platform dependencies before attempting a WebAssembly build.
+2. **Audio backend:** implement a browser backend using Web Audio / AudioWorklet. The audio callback must remain real-time safe; UI-to-audio updates should use immutable snapshots or lock-free messaging.
+3. **User interface:** port the existing UI workflows and state model to a browser UI. Preserve Pattern, Clip-launch and Simple modes, plus the Channel Rack, Piano Roll, Playlist, Mixer and automation workflows.
+4. **Files:** use browser file pickers and downloads for project/sample access. Browser storage may be offered as an additional convenience, never as the only project format.
+5. **Compatibility boundaries:** native VST3/CLAP binaries and arbitrary desktop file-system access cannot run directly in a normal browser. These require explicit alternatives (for example supported WebAudio/WebAssembly instruments and browser file permissions); do not silently claim full compatibility.
+
+## Milestones
+
+- [x] Create an isolated working branch.
+- [x] Record the porting architecture and browser compatibility boundaries.
+- [ ] Audit CMake targets and JUCE modules for WebAssembly support.
+- [ ] Identify and isolate desktop-only APIs in the core build.
+- [ ] Add a minimal WebAssembly build target for the reusable core.
+- [ ] Add an AudioWorklet backend and verify scheduling/timing.
+- [ ] Port UI modes and feature panels incrementally.
+- [ ] Add project/sample import and export tests.
+- [ ] Run browser builds and automated tests before calling the port usable.
+
+## Current status
+
+Scaffolding only. No browser build or feature parity is claimed yet. The next implementation step is the CMake/platform-dependency audit, followed by a minimal compile target. Keep the desktop build working throughout.
