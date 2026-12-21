@@ -222,3 +222,72 @@ extern "C" int lynx_web_workspace_layout_smoke_test()
         return 0;
     return 1;
 }
+
+
+// Persistent browser runtime: AudioWorklet calls prepare once, then note events and bounded render blocks.
+namespace
+{
+struct ThreeOscRealtimeRuntime
+{
+    static constexpr int maxFrames = 512;
+    std::unique_ptr<lynx::Instrument> instrument;
+    std::array<float, maxFrames> left {};
+    std::array<float, maxFrames> right {};
+    std::array<float, maxFrames * 2> stereo {};
+};
+ThreeOscRealtimeRuntime& threeOscRealtime()
+{
+    static ThreeOscRealtimeRuntime runtime;
+    return runtime;
+}
+}
+
+extern "C" int lynx_web_three_osc_realtime_prepare(float sampleRate)
+{
+    if (!std::isfinite(sampleRate) || sampleRate < 8000.0f || sampleRate > 192000.0f)
+        return 0;
+    auto& runtime = threeOscRealtime();
+    if (!runtime.instrument)
+        runtime.instrument = lynx::makeThreeOscInstrument();
+    runtime.instrument->prepare(sampleRate);
+    return 1;
+}
+
+extern "C" int lynx_web_three_osc_realtime_note_on(int key, float velocity)
+{
+    auto& runtime = threeOscRealtime();
+    if (!runtime.instrument || key < 0 || key > 127 || !std::isfinite(velocity))
+        return 0;
+    runtime.instrument->noteOn(key, std::clamp(velocity, 0.0f, 1.0f));
+    return 1;
+}
+
+extern "C" int lynx_web_three_osc_realtime_note_off(int key)
+{
+    auto& runtime = threeOscRealtime();
+    if (!runtime.instrument || key < 0 || key > 127)
+        return 0;
+    runtime.instrument->noteOff(key);
+    return 1;
+}
+
+extern "C" int lynx_web_three_osc_realtime_render(int frames)
+{
+    auto& runtime = threeOscRealtime();
+    if (!runtime.instrument || frames <= 0 || frames > ThreeOscRealtimeRuntime::maxFrames)
+        return 0;
+    std::fill_n(runtime.left.begin(), frames, 0.0f);
+    std::fill_n(runtime.right.begin(), frames, 0.0f);
+    runtime.instrument->render(runtime.left.data(), runtime.right.data(), frames, 1.0f, 1.0f);
+    for (int i = 0; i < frames; ++i)
+    {
+        runtime.stereo[static_cast<std::size_t>(2 * i)] = runtime.left[static_cast<std::size_t>(i)];
+        runtime.stereo[static_cast<std::size_t>(2 * i + 1)] = runtime.right[static_cast<std::size_t>(i)];
+    }
+    return 1;
+}
+
+extern "C" std::uintptr_t lynx_web_three_osc_realtime_buffer_ptr()
+{
+    return reinterpret_cast<std::uintptr_t>(threeOscRealtime().stereo.data());
+}
