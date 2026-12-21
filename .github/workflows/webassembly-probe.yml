@@ -26,9 +26,9 @@ jobs:
           version: 4.0.10
       - name: Compile real LYNX core headers
         run: em++ --version && em++ -std=c++20 -Isrc -fsyntax-only web/wasm/core_probe.cpp
-      - name: Link a WebAssembly module from the real MIDI generator model
-        run: em++ -std=c++20 -O2 -ffunction-sections -fdata-sections -Isrc web/wasm/core_probe.cpp src/core/MidiGenerate.cpp -o web/wasm/lynx-core-probe.wasm -Wl,--no-entry -Wl,--gc-sections -Wl,--export=lynx_web_default_shape_level -s STANDALONE_WASM=1
-      - name: Validate the generated WebAssembly module
+      - name: Link real MIDI generator and pattern scheduler into WebAssembly
+        run: em++ -std=c++20 -O2 -ffunction-sections -fdata-sections -Isrc web/wasm/core_probe.cpp src/core/MidiGenerate.cpp src/core/Scheduler.cpp -o web/wasm/lynx-core-probe.wasm -Wl,--no-entry -Wl,--gc-sections -Wl,--export=lynx_web_default_shape_level -Wl,--export=lynx_web_scheduler_smoke_test -s STANDALONE_WASM=1
+      - name: Execute LYNX core behavior checks
         run: node web/wasm/verify-module.mjs web/wasm/lynx-core-probe.wasm
       - name: Upload WebAssembly smoke-test artifact
         uses: actions/upload-artifact@v4
