@@ -41,6 +41,7 @@
         context ??= new AudioContext();
         await context.resume();
         if (!node) {
+          await context.audioWorklet.addModule("./three-osc-live-worklet.js");
           node = new AudioWorkletNode(context, "lynx-three-osc-live", {
             numberOfInputs: 0,
             numberOfOutputs: 1,
@@ -62,7 +63,6 @@
             }
           };
           node.connect(context.destination);
-          await context.audioWorklet.addModule("./three-osc-live-worklet.js");
           status.textContent = "Preparing the original 3x Osc instrument…";
           return;
         }
