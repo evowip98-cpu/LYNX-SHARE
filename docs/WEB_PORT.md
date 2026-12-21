@@ -36,4 +36,4 @@ The desktop project documents these layers:
 
 ## Current status
 
-Architecture and first build-system audit only. The root build has no Emscripten target; `lynx_core` is JUCE-free but very large and still needs a source-level platform-dependency map. The desktop app is a JUCE GUI target with native audio/plugin integrations. No browser build or feature parity is claimed yet. Next: isolate a minimal portable core subset and prove it builds before expanding. Keep the desktop build working throughout.
+Architecture and first build-system audit only. The root build has no Emscripten target; `lynx_core` is JUCE-free but very large and still needs a source-level platform-dependency map. The desktop app is a JUCE GUI target with native audio/plugin integrations. No browser build or feature parity is claimed yet. Next: compile a real Emscripten probe against Song and Scheduler, then resolve only the transitive build failures it exposes. The source-level boundary assessment is in `docs/WEB_PORT_CORE_AUDIT.md`. Keep the desktop build working throughout.
