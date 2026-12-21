@@ -19,7 +19,7 @@
 <body>
   <main>
     <h1>LYNX SHARE · 3x Osc preview</h1>
-    <p>This plays a short stereo note rendered by the original C++ 3x Osc reference renderer compiled to WebAssembly. It is a proof of concept, not the finished real-time instrument engine or complete web application.</p>
+    <p>This plays a short stereo note through LYNX SHARE's production C++ Instrument interface compiled to WebAssembly. The note is triggered, rendered in blocks, and released before browser playback. This remains a proof of concept, not the complete song engine or web application.</p>
     <button id="play" disabled>Loading WebAssembly…</button>
     <p id="status" role="status">Waiting for <code>lynx-core-probe.wasm</code>.</p>
   </main>
@@ -35,14 +35,14 @@
       if (!response.ok) throw new Error("Could not load lynx-core-probe.wasm");
       const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), {});
       wasm = instance.exports;
-      if (wasm.lynx_web_three_osc_frames() !== 2048) {
+      if (wasm.lynx_web_three_osc_live_frames() !== 2048) {
         throw new Error("Unexpected 3x Osc render length");
       }
-      const peak = wasm.lynx_web_three_osc_peak();
+      const peak = wasm.lynx_web_three_osc_live_peak();
       if (!Number.isFinite(peak) || peak < 1e-5) throw new Error("3x Osc render is silent or invalid");
       button.disabled = false;
       button.textContent = "Play original 3x Osc note";
-      status.textContent = `Original 3x Osc loaded from WebAssembly · peak ${peak.toFixed(4)}`;
+      status.textContent = `Original 3x Osc Instrument loaded from WebAssembly · peak ${peak.toFixed(4)}`;
     } catch (error) {
       status.textContent = error.message + " — build the WebAssembly probe first and place its artifact beside this page.";
     }
@@ -62,10 +62,10 @@
           worklet.connect(audioContext.destination);
         }
 
-        const frames = wasm.lynx_web_three_osc_frames();
+        const frames = wasm.lynx_web_three_osc_live_frames();
         const stereo = new Float32Array(frames * 2);
         for (let i = 0; i < stereo.length; i++) {
-          stereo[i] = wasm.lynx_web_three_osc_sample(i);
+          stereo[i] = wasm.lynx_web_three_osc_live_sample(i);
         }
 
         const ratio = 44100 / audioContext.sampleRate;
@@ -83,7 +83,7 @@
           }
         }
         worklet.port.postMessage(resampled, [resampled.buffer]);
-        status.textContent = "Playing a stereo note rendered by the original LYNX 3x Osc C++ code.";
+        status.textContent = "Playing a note triggered, rendered in blocks and released by the original LYNX 3x Osc Instrument C++ code.";
       } catch (error) {
         status.textContent = error.message;
       } finally {
