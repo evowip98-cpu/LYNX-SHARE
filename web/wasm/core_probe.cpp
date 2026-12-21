@@ -230,7 +230,8 @@ namespace
 struct ThreeOscRealtimeRuntime
 {
     static constexpr int maxFrames = 512;
-    std::unique_ptr<lynx::Instrument> instrument;
+    static constexpr int maxChannels = 4;
+    std::array<std::unique_ptr<lynx::Instrument>, maxChannels> instruments {};
     std::array<float, maxFrames> left {};
     std::array<float, maxFrames> right {};
     std::array<float, maxFrames * 2> stereo {};
@@ -240,6 +241,21 @@ ThreeOscRealtimeRuntime& threeOscRealtime()
     static ThreeOscRealtimeRuntime runtime;
     return runtime;
 }
+bool prepareThreeOscChannels(ThreeOscRealtimeRuntime& runtime, double sampleRate)
+{
+    for (auto& instrument : runtime.instruments)
+    {
+        if (!instrument) instrument = lynx::makeThreeOscInstrument();
+        if (!instrument) return false;
+        instrument->prepare(sampleRate);
+    }
+    return true;
+}
+void renderThreeOscChannels(ThreeOscRealtimeRuntime& runtime, float* left, float* right, int frames)
+{
+    for (auto& instrument : runtime.instruments)
+        if (instrument) instrument->render(left, right, frames, 1.0f, 1.0f);
+}
 }
 
 extern "C" int lynx_web_three_osc_realtime_prepare(float sampleRate)
@@ -247,38 +263,35 @@ extern "C" int lynx_web_three_osc_realtime_prepare(float sampleRate)
     if (!std::isfinite(sampleRate) || sampleRate < 8000.0f || sampleRate > 192000.0f)
         return 0;
     auto& runtime = threeOscRealtime();
-    if (!runtime.instrument)
-        runtime.instrument = lynx::makeThreeOscInstrument();
-    runtime.instrument->prepare(sampleRate);
-    return 1;
+    return prepareThreeOscChannels(runtime, sampleRate) ? 1 : 0;
 }
 
 extern "C" int lynx_web_three_osc_realtime_note_on(int key, float velocity)
 {
     auto& runtime = threeOscRealtime();
-    if (!runtime.instrument || key < 0 || key > 127 || !std::isfinite(velocity))
+    if (!runtime.instruments[0] || key < 0 || key > 127 || !std::isfinite(velocity))
         return 0;
-    runtime.instrument->noteOn(key, std::clamp(velocity, 0.0f, 1.0f));
+    runtime.instruments[0]->noteOn(key, std::clamp(velocity, 0.0f, 1.0f));
     return 1;
 }
 
 extern "C" int lynx_web_three_osc_realtime_note_off(int key)
 {
     auto& runtime = threeOscRealtime();
-    if (!runtime.instrument || key < 0 || key > 127)
+    if (!runtime.instruments[0] || key < 0 || key > 127)
         return 0;
-    runtime.instrument->noteOff(key);
+    runtime.instruments[0]->noteOff(key);
     return 1;
 }
 
 extern "C" int lynx_web_three_osc_realtime_render(int frames)
 {
     auto& runtime = threeOscRealtime();
-    if (!runtime.instrument || frames <= 0 || frames > ThreeOscRealtimeRuntime::maxFrames)
+    if (!runtime.instruments[0] || frames <= 0 || frames > ThreeOscRealtimeRuntime::maxFrames)
         return 0;
     std::fill_n(runtime.left.begin(), frames, 0.0f);
     std::fill_n(runtime.right.begin(), frames, 0.0f);
-    runtime.instrument->render(runtime.left.data(), runtime.right.data(), frames, 1.0f, 1.0f);
+    renderThreeOscChannels(runtime, runtime.left.data(), runtime.right.data(), frames);
     for (int i = 0; i < frames; ++i)
     {
         runtime.stereo[static_cast<std::size_t>(2 * i)] = runtime.left[static_cast<std::size_t>(i)];
@@ -379,16 +392,15 @@ extern "C" int lynx_web_transport_prepare(float sampleRate)
     if (!std::isfinite(sampleRate) || sampleRate < 8000.0 || sampleRate > 192000.0)
         return 0;
     auto& runtime = threeOscRealtime();
-    if (!runtime.instrument) runtime.instrument = lynx::makeThreeOscInstrument();
-    runtime.instrument->prepare(sampleRate);
+    if (!prepareThreeOscChannels(runtime, sampleRate)) return 0;
     browserTransport().sampleRate = sampleRate;
     return 1;
 }
 extern "C" int lynx_web_transport_start()
 {
     auto& runtime = threeOscRealtime();
-    if (!runtime.instrument || !browserPattern()) return 0;
-    runtime.instrument->allNotesOff();
+    if (!runtime.instruments[0] || !browserPattern()) return 0;
+    for (auto& instrument : runtime.instruments) if (instrument) instrument->allNotesOff();
     auto& transport = browserTransport();
     transport.events.clear();
     transport.tick = 0.0;
@@ -400,19 +412,26 @@ extern "C" int lynx_web_transport_stop()
     auto& transport = browserTransport();
     transport.playing = false;
     transport.tick = 0.0;
-    if (threeOscRealtime().instrument) threeOscRealtime().instrument->transportStopped();
+    for (auto& instrument : threeOscRealtime().instruments) if (instrument) instrument->transportStopped();
     return 1;
 }
 extern "C" int lynx_web_transport_playing()
 {
     return browserTransport().playing ? 1 : 0;
 }
+extern "C" int lynx_web_transport_channel_instrument_count()
+{
+    int count = 0;
+    for (const auto& instrument : threeOscRealtime().instruments)
+        if (instrument) ++count;
+    return count;
+}
 extern "C" int lynx_web_transport_render(int frames)
 {
     auto& runtime = threeOscRealtime();
     auto& transport = browserTransport();
     auto* pattern = browserPattern();
-    if (!runtime.instrument || !pattern || frames <= 0 || frames > ThreeOscRealtimeRuntime::maxFrames)
+    if (!runtime.instruments[0] || !pattern || frames <= 0 || frames > ThreeOscRealtimeRuntime::maxFrames)
         return 0;
     std::fill_n(runtime.left.begin(), frames, 0.0f);
     std::fill_n(runtime.right.begin(), frames, 0.0f);
@@ -426,26 +445,27 @@ extern "C" int lynx_web_transport_render(int frames)
             lynx::schedulePatternLoop(*pattern, pattern->effectiveLength(browserSong().meter()), transport.tick,
                                       frames, tps, transport.events, browserSong().swing, &browserSong().channels.vec());
         transport.events.sortByOffset();
+        auto renderSegment = [&] (int start, int count) {
+            renderThreeOscChannels(runtime, runtime.left.data() + start, runtime.right.data() + start, count);
+        };
         int cursor = 0;
         for (const auto& event : transport.events)
         {
             const int offset = std::clamp(event.sampleOffset, cursor, frames);
-            if (offset > cursor)
-                runtime.instrument->render(runtime.left.data() + cursor, runtime.right.data() + cursor,
-                                           offset - cursor, 1.0f, 1.0f);
+            if (offset > cursor) renderSegment(cursor, offset - cursor);
             cursor = offset;
+            if (event.channel < 0 || event.channel >= ThreeOscRealtimeRuntime::maxChannels) continue;
+            auto& instrument = runtime.instruments[static_cast<std::size_t>(event.channel)];
             if (event.type == lynx::NoteEvent::Type::on)
-                runtime.instrument->noteOn(event.key, event.velocity);
+                instrument->noteOn(event.key, event.velocity);
             else if (event.type == lynx::NoteEvent::Type::off)
-                runtime.instrument->noteOff(event.key);
+                instrument->noteOff(event.key);
         }
-        if (cursor < frames)
-            runtime.instrument->render(runtime.left.data() + cursor, runtime.right.data() + cursor,
-                                       frames - cursor, 1.0f, 1.0f);
+        if (cursor < frames) renderSegment(cursor, frames - cursor);
         transport.tick += frames * tps;
     }
     else
-        runtime.instrument->render(runtime.left.data(), runtime.right.data(), frames, 1.0f, 1.0f);
+        renderThreeOscChannels(runtime, runtime.left.data(), runtime.right.data(), frames);
     for (int i = 0; i < frames; ++i)
     {
         runtime.stereo[static_cast<std::size_t>(2 * i)] = runtime.left[static_cast<std::size_t>(i)];
@@ -464,7 +484,7 @@ extern "C" int lynx_web_song_init()
     {
         lynx::ChannelDef channel;
         channel.name = name;
-        channel.instrument = lynx::InstrumentKind::synth;
+        channel.instrument = lynx::InstrumentKind::threeosc;
         song.channels.push_back(std::move(channel));
     }
     lynx::Pattern pattern;

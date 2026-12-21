@@ -14,7 +14,8 @@ Then open `http://localhost:8000/web/`.
 - Production C++ workspace layout compiled to WebAssembly: panel geometry, visibility, stacking, docking, resize, move, maximise and restore.
 - Channel Rack 16-step editing against the production `Song` / `Pattern` model.
 - Piano Roll 16×8 note editing against production `lynx::Note` objects.
-- Live Piano Roll keyboard playback through the persistent production 3x Osc Instrument in AudioWorklet.
+- Live Piano Roll keyboard playback through a persistent production 3x Osc Instrument in AudioWorklet.
+- Pattern and Song playback with four independent production 3x Osc channel instances.
 - Tempo control connected to the production Song model.
 - Playlist pattern clip creation, display, drag movement, snapping and removal.
 - Pattern-mode playback through production `schedulePatternLoop`.
@@ -28,7 +29,7 @@ On a successful push build, GitHub Actions verifies and commits `web/wasm/lynx-c
 
 ## Important limits
 
-This is not a complete port of the JUCE application. Playback currently uses one 3x Osc instance for all scheduled notes; independent channel instruments, other generators, effects, full mixer routing, audio clips, automation playback, recording, undo/redo, sample browser and native project persistence are not connected.
+This is not a complete port of the JUCE application. Playback currently gives each of the four starter channels its own production 3x Osc instance. Arbitrary instrument selection, other generators, effects, full mixer routing, audio clips, automation playback, recording, undo/redo, sample browser and native project persistence are not connected.
 
 Native `.lynx` project serialization is JUCE-coupled and is not yet ported. Do not treat any browser-only snapshot as a native LYNX project. Native VST/AU/CLAP hosting and direct hardware/device access are not available in a normal browser without alternatives.
 

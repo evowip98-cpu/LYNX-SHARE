@@ -14,14 +14,14 @@ This is a port of the existing C++ project, not a visual-only imitation. The bro
 - Playlist clip creation, drag movement, snapping and removal.
 - Pattern-mode playback through the production `schedulePatternLoop` scheduler.
 - Song-mode playback through the production `scheduleSong` scheduler using Playlist pattern clips.
-- Persistent browser AudioWorklet host using the production C++ `lynx::Instrument` 3x Osc implementation.
+- Persistent browser AudioWorklet host with four independent production C++ `lynx::Instrument` 3x Osc channel instances.
 - Browser panel maximise/restore state now follows the production workspace model.
 
 GitHub Actions run [50861871827](https://github.com/evowip98-cpu/LYNX-SHARE/actions/runs/50861871827) passed all stages: Emscripten setup, C++ syntax compilation, WebAssembly link, browser/worklet JavaScript syntax checks, and Node runtime behavior tests. The Node tests confirmed non-silent audio from both Pattern and Song scheduling. The workflow now commits the verified browser probe module into the web-port branch after a successful push build, and also uploads it as an Actions artifact.
 
 ## Current limitations
 
-This is not yet a complete LYNX SHARE replacement. Pattern and Song playback currently route scheduled notes through one 3x Osc instance. Other built-in instruments, independent channel routing, effects, mixer graph, audio clips, automation playback, recording, undo/redo, sample browser, project import/export and native plugin hosting are not connected.
+This is not yet a complete LYNX SHARE replacement. Pattern and Song playback currently route the four starter channels to four independent 3x Osc instances. Other built-in instruments and instrument selection, effects, mixer graph and full channel processing, audio clips, automation playback, recording, undo/redo, sample browser, project import/export and native plugin hosting are not connected.
 
 The native `.lynx` project serialization lives in `src/engine/ProjectFile.cpp` and is coupled to JUCE. The browser does not yet read or write native `.lynx` projects; a substitute file format must not be presented as compatible.
 
